@@ -4,5 +4,7 @@
   // ビルドなしの静的配信。公開対象は .assetsignore で絞る
   // base_path は Wrangler 4.148.0 以上。ファイルは直下のまま /nikukyu/ で配信される
   "assets": { "directory": "./", "base_path": "/nikukyu" },
-  "routes": [{ "pattern": "addor.jp/nikukyu*", "zone_name": "addor.jp" }]
+  "routes": [{ "pattern": "addor.jp/nikukyu*", "zone_name": "addor.jp" }],
+  // 本番以外のブランチで走る `wrangler preview` に必須（空でよい）
+  "previews": {}
 }
