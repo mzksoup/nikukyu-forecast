@@ -1,6 +1,10 @@
 {
   "redirects": [
-    { "source": "/nikukyu/:path*", "destination": "https://addor.jp/nikukyu/:path*", "permanent": false },
-    { "source": "/:path*", "destination": "https://addor.jp/nikukyu/:path*", "permanent": false }
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "nikukyu-forecast.vercel.app" }],
+      "destination": "https://addor.jp/nikukyu/:path*",
+      "permanent": false
+    }
   ]
 }
