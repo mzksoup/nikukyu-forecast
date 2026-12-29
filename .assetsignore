@@ -1,0 +1,10 @@
+# 公開するものだけを列挙する（ここに無いファイルは配信されない）
+/*
+!/index.html
+!/llms.txt
+!/robots.txt
+!/sitemap.xml
+!/*.png
+!/*.svg
+!/src
+*.test.mjs
