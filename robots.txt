@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://nikukyu-forecast.vercel.app/sitemap.xml
+Sitemap: https://nikukyu.addor.jp/sitemap.xml

@@ -13,9 +13,9 @@
 
 - 予測値は理論計算による参考情報であり、実際の路面温度とは差が出る場合がある。
 - 日陰・建物の影・路面の材質などのマイクロクライメイトは考慮していない。
-- 出典・参考文献: https://nikukyu-forecast.vercel.app/ の免責事項セクションを参照。
+- 出典・参考文献: https://nikukyu.addor.jp/ の免責事項セクションを参照。
 
 ## リンク
 
-- サイト: https://nikukyu-forecast.vercel.app/
+- サイト: https://nikukyu.addor.jp/
 - リポジトリ: https://github.com/mzksoup/nikukyu-forecast

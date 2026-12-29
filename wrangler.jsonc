@@ -1,0 +1,7 @@
+{
+  "name": "nikukyu-forecast",
+  "compatibility_date": "2026-12-29",
+  // ビルドなしの静的配信。公開対象は .assetsignore で絞る
+  "assets": { "directory": "./" },
+  "routes": [{ "pattern": "nikukyu.addor.jp", "custom_domain": true }]
+}
