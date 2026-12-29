@@ -9,7 +9,7 @@
         }
       ],
       "destination": "https://addor.jp/nikukyu/",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/:path*",
@@ -20,7 +20,7 @@
         }
       ],
       "destination": "https://addor.jp/nikukyu/:path*",
-      "permanent": false
+      "permanent": true
     }
   ]
 }
