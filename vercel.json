@@ -1,5 +1,6 @@
 {
   "redirects": [
-    { "source": "/:path*", "destination": "https://nikukyu.addor.jp/:path*", "permanent": false }
+    { "source": "/nikukyu/:path*", "destination": "https://addor.jp/nikukyu/:path*", "permanent": false },
+    { "source": "/:path*", "destination": "https://addor.jp/nikukyu/:path*", "permanent": false }
   ]
 }
