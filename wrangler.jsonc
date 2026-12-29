@@ -2,6 +2,7 @@
   "name": "nikukyu-forecast",
   "compatibility_date": "2026-12-29",
   // ビルドなしの静的配信。公開対象は .assetsignore で絞る
-  "assets": { "directory": "./" },
-  "routes": [{ "pattern": "nikukyu.addor.jp", "custom_domain": true }]
+  // base_path は Wrangler 4.148.0 以上。ファイルは直下のまま /nikukyu/ で配信される
+  "assets": { "directory": "./", "base_path": "/nikukyu" },
+  "routes": [{ "pattern": "addor.jp/nikukyu*", "zone_name": "addor.jp" }]
 }

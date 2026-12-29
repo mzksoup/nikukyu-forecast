@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://nikukyu.addor.jp/sitemap.xml
+Sitemap: https://addor.jp/nikukyu/sitemap.xml
