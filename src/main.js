@@ -258,7 +258,7 @@ async function fallbackToIPGeolocation(reason) {
     return true;
   } catch (error) {
     console.error(
-      "すべての位置特定APIが失敗しました。デモ地点を表示します。",
+      "すべての位置特定APIが失敗しました。見本の地点を表示します。",
       error,
     );
     tryDemoData();
@@ -270,7 +270,7 @@ function tryDemoData() {
   const errorCard = document.getElementById("error-card");
   if (errorCard) errorCard.classList.add("hidden");
   document.getElementById("location-name").innerText =
-    "東京都 新宿区 (デモデータ)";
+    "東京都 新宿区 (見本の地点)";
   fetchPrediction(35.69, 139.69);
 }
 
