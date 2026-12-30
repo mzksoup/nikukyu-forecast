@@ -83,3 +83,12 @@ test("表示が同じ候補は1つにする(「清水 静岡県 静岡市」が2
   const places = mergePlaces("清水", [api(1, "清水", "静岡県", "静岡市", 10), api(2, "清水", "静岡県", "静岡市")]);
   assert.equal(places.length, 1);
 });
+
+test("都道府県を付けて打っても探せる。その都道府県の候補だけを出す", () => {
+  assert.equal(searchTerms("神奈川県横浜市")[0], "横浜市");
+  assert.equal(searchTerms("長野県 軽井沢町")[0], "軽井沢町");
+  assert.equal(searchTerms("京都府")[0], "京都府");
+  const places = mergePlaces("長野県軽井沢町", [api(1, "軽井沢", "岩手県", "花巻市", 9), api(2, "軽井沢", "長野県", "北佐久郡")]);
+  assert.deepEqual(places.map((p) => p.label), ["長野県 軽井沢"]);
+  assert.equal(mergePlaces("東京都品川区", [])[0].label, "東京都 品川区");
+});

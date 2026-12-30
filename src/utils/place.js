@@ -2,8 +2,15 @@
 // 正規表現の後読みは古いSafariで構文エラーになるので使わない
 const withoutSuffix = (name) => name.replace(/^(.{2,})[市区町村]$/, "$1");
 
+// 「神奈川県横浜市」のように打たれたら、都道府県は検索に使わず、候補の絞り込みに使う
+function splitPrefecture(query) {
+  const [, prefecture = "", name = query.trim()] =
+    query.trim().match(/^(北海道|東京都|京都府|大阪府|.{2,3}県)\s*(.+)$/) ?? [];
+  return { prefecture, name };
+}
+
 export function searchTerms(query) {
-  const typed = query.trim();
+  const { name: typed } = splitPrefecture(query);
   if (!typed) return [];
   const base = withoutSuffix(typed);
   return [...new Set([typed, base, ...["市", "区", "町", "村"].map((s) => base + s)])];
@@ -36,7 +43,7 @@ function toPlace({ name, admin1, admin2, latitude, longitude }) {
 }
 
 export function mergePlaces(query, results) {
-  const typed = query.trim();
+  const { prefecture, name: typed } = splitPrefecture(query);
   const extra = SUPPLEMENT.filter(([name]) => name === typed || name.slice(0, -1) === typed).map(
     ([name, admin1, latitude, longitude]) => toPlace({ name, admin1, latitude, longitude }),
   );
@@ -46,7 +53,7 @@ export function mergePlaces(query, results) {
     .map(toPlace)
     .filter((p) => !extra.some((e) => e.label === p.label));
   // 画面で見分けられない候補は、先にある方(人口が多い方)だけ残す
-  const places = [...extra, ...found];
+  const places = [...extra, ...found].filter((p) => p.detail.startsWith(prefecture));
   const shown = places.map((p) => [p.name, p.detail].join());
   return places.filter((_, i) => shown.indexOf(shown[i]) === i).slice(0, MAX_CANDIDATES);
 }
