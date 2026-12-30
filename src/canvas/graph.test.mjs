@@ -99,8 +99,6 @@ test("深夜0時台のように気温がY軸目盛りに近くても目盛りラ
   await drawCanvasGraph({
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -127,8 +125,6 @@ test("0時(最初の点)のマーカー自体が目盛りラベル欄に食い�
   await drawCanvasGraph({
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -162,8 +158,6 @@ test("0時台の気温が目盛りの少し上(21.8度など)でも、下に逃�
   await drawCanvasGraph({
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -191,8 +185,6 @@ test("最初の点のデータラベルがマーカーの上に描画され、�
   await drawCanvasGraph({
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -233,8 +225,6 @@ test("最初の点のデータラベルがY軸目盛り欄の右外へclampさ�
   await drawCanvasGraph({
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -261,8 +251,6 @@ test("同じctxで2回描画しても(前回のtextAlignが残っても)目盛�
   const drawArgs = {
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -299,8 +287,6 @@ async function drawTemps(temps) {
   await drawCanvasGraph({
     ctx,
     dataPoints: makeSteepPoints(temps),
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
