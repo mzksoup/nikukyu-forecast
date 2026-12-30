@@ -11,7 +11,12 @@ function extractIpLocation(data) {
   return {
     lat: data?.latitude,
     lon: data?.longitude,
-    label: [data?.country_name, data?.region, data?.city]
+    // 前がipapi、後ろがfreeipapiの項目名
+    label: [
+      data?.country_name ?? data?.countryName,
+      data?.region ?? data?.regionName,
+      data?.city ?? data?.cityName,
+    ]
       .filter(Boolean)
       .join(" / "),
   };
