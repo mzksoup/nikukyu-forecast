@@ -11,7 +11,12 @@ function extractIpLocation(data) {
   return {
     lat: data?.latitude,
     lon: data?.longitude,
-    label: [data?.country_name, data?.region, data?.city]
+    // 前がipapi、後ろがfreeipapiの項目名
+    label: [
+      data?.country_name ?? data?.countryName,
+      data?.region ?? data?.regionName,
+      data?.city ?? data?.cityName,
+    ]
       .filter(Boolean)
       .join(" / "),
   };
@@ -37,7 +42,11 @@ export async function getIpGeolocation(reason) {
         typeof location.lat === "number" &&
         typeof location.lon === "number"
       ) {
-        const label = await reverseGeocodeMunicipality(location.lat, location.lon);
+        // 地名に変換できなくても、取れた座標は使う
+        const label = await reverseGeocodeMunicipality(
+          location.lat,
+          location.lon,
+        ).catch(() => "");
         return {
           lat: location.lat,
           lon: location.lon,

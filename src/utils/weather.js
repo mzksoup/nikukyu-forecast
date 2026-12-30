@@ -35,8 +35,7 @@ function normalizeNumber(value) {
 }
 
 function getPrecipitationLabel(mm) {
-  if (mm >= 20)
-    return { label: "激しい雨", meteoconsName: "thunderstorms-day-rain" };
+  if (mm >= 20) return { label: "激しい雨", meteoconsName: "rain" };
   if (mm >= 10) return { label: "強い雨", meteoconsName: "rain" };
   if (mm >= 3) return { label: "雨", meteoconsName: "rain" };
   if (mm >= 1) return { label: "小雨", meteoconsName: "partly-cloudy-day-rain" };
@@ -68,8 +67,9 @@ export function getWeatherLabel(mm, code, hour = 12) {
   const precipitation = normalizeNumber(mm);
   const iconName = getWeatherIcon(code, precipitation ?? 0, hour);
 
-  // If WMO code maps to a specific icon (e.g. snow/thunder), prefer that label.
-  if (iconName === "snow" || iconName === "thunderstorms-day-rain") {
+  // 雪と雷は天気コードで決める(絵の名前は夜になると変わるので、判定に使わない)
+  const wmo = normalizeNumber(code);
+  if (SNOW_CODES.includes(wmo) || STORM_CODES.includes(wmo)) {
     return { label: getWeatherLabelFromIcon(iconName), meteoconsName: iconName };
   }
 
@@ -108,8 +108,7 @@ export function getWeatherIcon(code, precipitation = 0, hour = 12) {
 
   let icon;
   if (precipitationAmount != null && precipitationAmount > 0) {
-    if (precipitationAmount >= 20) icon = "thunderstorms-day-rain";
-    else if (precipitationAmount >= 1) icon = "rain";
+    if (precipitationAmount >= 1) icon = "rain";
     else icon = "partly-cloudy-day-rain";
   } else if (wmo == null) {
     icon = "overcast-day";
