@@ -115,7 +115,7 @@ export function getStatusMetadata(surfaceTemp, conditions) {
       chartColor: "#10b981",
       icon: "smile",
       advice:
-        "路面温度が低く安全です。肉球へのダメージの心配はなく、快適にお散歩ができます。",
+        "熱さや凍結の注意はありません。\n快適にお散歩ができます。",
     };
   }
 
