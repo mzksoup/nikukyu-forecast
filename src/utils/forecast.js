@@ -1,4 +1,27 @@
+import { FORECAST_DAYS } from "../constants.js";
+
 const REQUIRED = ["temperature_2m", "shortwave_radiation", "wind_speed_10m"];
+
+/**
+ * 前日分を含む応答に「直近24時間に雨か雪があったか」(wet)を付けてから、前日分を取り除く。
+ * 画面側は、時間別データが今日の0時から始まる前提で日付の番号を数えている。
+ * @returns 形が崩れた応答はそのまま返す(validateForecastがエラーにする)
+ */
+export function trimPastHours(data) {
+  const time = data?.hourly?.time;
+  if (!time || !data.current) return data;
+
+  const past = Math.max(0, time.length - FORECAST_DAYS * 24);
+  const rain = data.hourly.precipitation ?? [];
+  // shortcut: 「24時間」は根拠のない仮の長さ。路面の状態の実測と比べられるようになったら見直す
+  const wet = time.map((_, i) => rain.slice(Math.max(0, i - 23), i + 1).some((p) => p > 0));
+  const now = time.findIndex((t) => t.startsWith(String(data.current.time).slice(0, 13)));
+  const hourly = Object.fromEntries(
+    Object.entries({ ...data.hourly, wet }).map(([key, values]) => [key, values.slice(past)]),
+  );
+  const current = { ...data.current, wet: data.current.precipitation > 0 || wet[now] === true };
+  return { ...data, current, hourly };
+}
 
 /**
  * Open-Meteoの応答に、路面温度の計算に要る値が全部あるか確かめる。

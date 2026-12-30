@@ -79,3 +79,32 @@ test("夏の夜と、日差しが強い時間の値は変わらない", () => {
   close(calculateVerifiedSurfaceTemperature(3, 500, 2), 13.733695652173914);
   close(calculateVerifiedSurfaceTemperature(30, 800, 2), 50.434782608695656);
 });
+
+const statusOf = (surface, air, dewPoint, wet = false) =>
+  getStatusMetadata(surface, { air, dewPoint, wet }).shortLabel;
+
+test("気温3℃以下で雨雪があれば凍結注意(3.1℃は対象外)", () => {
+  assert.equal(statusOf(3, 3, -10, true), "凍結注意");
+  assert.equal(statusOf(3.1, 3.1, -10, true), "安全");
+});
+
+test("雨雪がなくても、露点との差が2℃以内なら霜で凍結注意(2.1℃は対象外)", () => {
+  assert.equal(statusOf(1, 1, -1), "凍結注意");
+  assert.equal(statusOf(1, 1, -1.1), "安全");
+});
+
+test("露点が欠けている時は、霜と判定しない", () => {
+  assert.equal(statusOf(1, 1, null), "安全");
+});
+
+test("乾いていて気温0℃以下は冷え込み(0.1℃は対象外)", () => {
+  assert.equal(statusOf(0, 0, -10), "冷え込み");
+  assert.equal(statusOf(-0.1, -0.1, -10), "冷え込み");
+  assert.equal(statusOf(0.1, 0.1, -10), "安全");
+});
+
+test("路面が25℃を超える時は、寒くても暑さの判定を優先する", () => {
+  assert.equal(statusOf(25, 2, -10, true), "凍結注意");
+  assert.equal(statusOf(25.1, 2, -10, true), "注意");
+  assert.equal(statusOf(46, 2, 1, true), "絶対NG");
+});

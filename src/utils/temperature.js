@@ -2,6 +2,8 @@ import {
   SURFACE_TEMP_SAFE_MAX,
   SURFACE_TEMP_CAUTION_MAX,
   SURFACE_TEMP_DANGER_MAX,
+  FREEZE_AIR_MAX,
+  FROST_SPREAD_MAX,
 } from "../constants.js";
 
 /**
@@ -55,9 +57,53 @@ export function roundForDisplay(surfaceTemp) {
   return Number(surfaceTemp.toFixed(1));
 }
 
-export function getStatusMetadata(surfaceTemp) {
+// 凍結と冷え込みは、路面の計算値でなく気温で判定する(日陰は日向の計算値より冷たいため)
+function getColdStatus({ air, dewPoint, wet } = {}) {
+  if (typeof air !== "number") return null;
+  const shownAir = roundForDisplay(air);
+  // 露点が欠けている時は霜と判定しない(nullは引き算で0扱いになる)
+  const frost = typeof dewPoint === "number" && roundForDisplay(air - dewPoint) <= FROST_SPREAD_MAX;
+
+  if (shownAir <= FREEZE_AIR_MAX && (wet || frost)) {
+    return {
+      label: "凍結注意（路面が凍る可能性）",
+      shortLabel: "凍結注意",
+      colorClass: "from-sky-700 to-blue-800",
+      borderClass: "border-sky-300",
+      textClass: "text-sky-700",
+      bgClass: "bg-sky-50 text-sky-800",
+      indicator: "bg-sky-600",
+      chartColor: "#0284c7",
+      icon: "snowflake",
+      advice:
+        "日陰や橋の上は特に気をつけてください。融雪剤（塩化ナトリウム・塩化カルシウムなど）が撒かれていることがあります。散歩の後は足を拭くか洗い、なめさせないでください。ブーツも対策になります。",
+    };
+  }
+
+  if (shownAir <= 0) {
+    return {
+      label: "冷え込み（気温0℃以下）",
+      shortLabel: "冷え込み",
+      colorClass: "from-indigo-600 to-slate-700",
+      borderClass: "border-indigo-200",
+      textClass: "text-indigo-600",
+      bgClass: "bg-indigo-50 text-indigo-800",
+      indicator: "bg-indigo-500",
+      chartColor: "#6366f1",
+      icon: "thermometer-snowflake",
+      advice:
+        "雨や雪、霜の条件には当たりませんが、日陰に残った雪や水たまりは凍っていることがあります。足元を確かめながら歩いてください。",
+    };
+  }
+
+  return null;
+}
+
+export function getStatusMetadata(surfaceTemp, conditions) {
   const shown = roundForDisplay(surfaceTemp);
   if (shown <= SURFACE_TEMP_SAFE_MAX) {
+    const cold = getColdStatus(conditions);
+    if (cold) return cold;
     return {
       label: "安全（お散歩に最適）",
       shortLabel: "安全",
