@@ -24,7 +24,11 @@ import { fetchWeatherForecast } from "./services/weather.js";
 import { renderResultCard } from "./render/result-card.js";
 import { renderHourlyGraphDetails } from "./render/timeline.js";
 import { drawCanvasGraph } from "./canvas/graph.js";
-import { keyboardScrollTarget, snapScrollOffset } from "./utils/scroll.js";
+import {
+  keyboardScrollTarget,
+  leftColumnIndex,
+  snapScrollOffset,
+} from "./utils/scroll.js";
 import { validateForecast } from "./utils/forecast.js";
 import { clearSavedPlace, loadSavedPlace, savePlace } from "./utils/place.js";
 import { initPlaceSearch } from "./render/place-search.js";
@@ -34,13 +38,16 @@ let weatherForecastData = null;
 let selectedDayOffset = 0; // 予報データの先頭の日から数えた日数
 
 // グラフ描画・スクロール用システム（DOMContentLoadedで安全に初期化）
-let canvas, ctx, scrollArea, outerContainer;
+let canvasHolder, scrollArea, outerContainer;
+const dayCanvases = [];
 
 // ドラッグ制御用ステート
 let isDragging = false;
 let startX = 0;
 let scrollLeftOffset = 0; // 現在のスクロール量
-let maxScrollWidth = 1200; // 24時間の幅合計
+let maxScrollWidth = 1200; // 時間別グラフ全体の幅
+let timelineFirstDay = 0; // グラフの左端の日(予報データの先頭から数えた日数)
+let timelineLength = 0; // グラフに並ぶ時間帯の数
 let viewportWidth = 0;
 let daySyncTimer = null;
 let lastKnownCurrentOffset = 0; // 前回tick時点のcurrentOffset(変化検知用)
@@ -60,10 +67,7 @@ let closePlaceSearch;
 
 // --- DOM要素とイベントリスナーの安全な初期化処理 ---
 function initDOMElements() {
-  canvas = document.getElementById("line-graph-canvas");
-  if (canvas) {
-    ctx = canvas.getContext("2d");
-  }
+  canvasHolder = document.getElementById("graph-canvases");
   scrollArea = document.getElementById("graph-scroll-area");
   outerContainer = document.querySelector(".graph-outer-container");
 }
@@ -104,7 +108,7 @@ function startDaySyncTimer() {
     lastKnownCurrentOffset = currentOffset;
 
     // 先の日を見ていても、タブの呼び名(今日・明日)がずれるので描き直す
-    renderActiveDayTimelineAndGraph();
+    renderTimeline();
   }, 10000);
 }
 
@@ -405,31 +409,7 @@ function renderAllForecasts() {
   const timelineSection = document.getElementById("timeline-section");
   if (timelineSection) timelineSection.classList.remove("hidden");
 
-  initGraphSizing();
-  renderActiveDayTimelineAndGraph();
-}
-
-function initGraphSizing() {
-  if (!outerContainer || !canvas) initDOMElements();
-  if (!outerContainer || !canvas) return;
-
-  viewportWidth = outerContainer.clientWidth;
-  maxScrollWidth = 2 * graphPaddingLeft + 23 * hourStepWidth;
-
-  // 高DPI(Retina)ディスプレイ対応: Canvasのにじみを除去するスケーリング
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = maxScrollWidth * dpr;
-  canvas.height = canvasHeight * dpr;
-
-  // CSSによる見た目の寸法は固定
-  canvas.style.width = `${maxScrollWidth}px`;
-  canvas.style.height = `${canvasHeight}px`;
-
-  // Canvas描画コンテキストをdpr倍して描画
-  ctx.resetTransform();
-  ctx.scale(dpr, dpr);
-
-  scrollArea.style.width = `${maxScrollWidth}px`;
+  renderTimeline();
 }
 
 function getMinScroll() {
@@ -476,21 +456,84 @@ function updateDayTabUI() {
 }
 
 function changeActiveDay(dayOffset) {
-  selectedDayOffset = dayOffset;
+  selectedDayOffset = Math.max(dayOffset, getCurrentForecastDayOffset());
   updateDayTabUI();
-  renderActiveDayTimelineAndGraph();
+  showDay(selectedDayOffset);
+}
+
+// 左端に見えている時間帯の日を、日付タブに映す。描き直しはしない
+function applyScroll() {
+  scrollArea.style.transform = `translateX(${scrollLeftOffset}px)`;
+  const column = leftColumnIndex(scrollLeftOffset, hourStepWidth, timelineLength);
+  const day = timelineFirstDay + Math.floor(column / 24);
+  if (day === selectedDayOffset) return;
+  selectedDayOffset = day;
+  updateDayTabUI();
 }
 
 function scrollToX(targetX) {
   if (!scrollArea) return;
   const minScroll = getMinScroll();
-  const clampedX = Math.max(minScroll, Math.min(0, targetX));
-  scrollLeftOffset = clampedX;
-  scrollArea.style.transform = `translateX(${scrollLeftOffset}px)`;
+  scrollLeftOffset = Math.max(minScroll, Math.min(0, targetX));
+  applyScroll();
 }
 
-function renderActiveDayTimelineAndGraph() {
-  if (!weatherForecastData) return;
+// 今日は現在の時間帯が、先の日は0時が見える位置へ移る
+function showDay(dayOffset) {
+  if (!scrollArea || !timelineLength) return;
+  let targetPixel = (dayOffset - timelineFirstDay) * 24 * hourStepWidth;
+  if (dayOffset === timelineFirstDay) {
+    const currentX = getJstHour(new Date()) * hourStepWidth;
+    targetPixel = window.matchMedia("(max-width: 640px)").matches
+      ? currentX - graphPaddingLeft
+      : currentX - viewportWidth / 2 + graphPaddingLeft;
+  }
+  scrollArea.style.transition = "none";
+  scrollToX(-targetPixel);
+}
+
+// 7日分を1枚にすると端末のcanvasの大きさの上限を超えるので、1日ごとに分けて描く
+function drawGraph(dataPoints, renderToken) {
+  if (!canvasHolder) return;
+  // 高DPI(Retina)ディスプレイ対応: Canvasのにじみを除去するスケーリング
+  const dpr = window.devicePixelRatio || 1;
+  const dayWidth = 24 * hourStepWidth;
+  const dayCount = Math.ceil(dataPoints.length / 24);
+  while (dayCanvases.length < dayCount) {
+    dayCanvases.push(document.createElement("canvas"));
+  }
+  canvasHolder.replaceChildren(...dayCanvases.slice(0, dayCount));
+
+  for (let day = 0; day < dayCount; day++) {
+    const canvas = dayCanvases[day];
+    const left = day * dayWidth;
+    // 右端の余白は最後の1枚が持つ
+    const width = day === dayCount - 1 ? maxScrollWidth - left : dayWidth;
+    canvas.width = width * dpr;
+    canvas.height = canvasHeight * dpr;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${canvasHeight}px`;
+    canvas.style.flexShrink = "0";
+    const ctx = canvas.getContext("2d");
+    // 全体を同じ座標で描き、この日の範囲だけを残す
+    ctx.setTransform(dpr, 0, 0, dpr, -left * dpr, 0);
+    drawCanvasGraph({
+      ctx,
+      dataPoints,
+      maxScrollWidth,
+      canvasHeight,
+      hourStepWidth,
+      graphPaddingLeft,
+      shouldAbort: () => renderToken !== graphRenderToken,
+    }).catch((error) => {
+      console.error("キャンバス描画に失敗しました:", error);
+    });
+  }
+}
+
+// 今日の0時から予報の最後までを、切れ目なく並べる。過ぎた日には戻れない
+function renderTimeline() {
+  if (!weatherForecastData || !scrollArea) return;
 
   const hourly = weatherForecastData.hourly;
   const current = weatherForecastData.current;
@@ -500,23 +543,18 @@ function renderActiveDayTimelineAndGraph() {
     selectedDayOffset = currentDayOffset;
   }
   updateDayTabUI();
-  const now = new Date();
-  const currentHourVal = getJstHour(now);
-  const isCurrentDayView = selectedDayOffset === currentDayOffset;
-  const startIndex = selectedDayOffset * 24;
-  const endIndex = startIndex + 24;
+  const currentHourVal = getJstHour(new Date());
 
-  const dayDataPoints = [];
-  let currentHourIndex = 0;
+  const points = [];
 
-  for (let idx = startIndex; idx < endIndex; idx++) {
-    if (idx >= hourly.time.length) break;
-
+  for (let idx = currentDayOffset * 24; idx < hourly.time.length; idx++) {
     const timeStr = hourly.time[idx];
     const dateObj = new Date(timeStr);
     const hour = dateObj.getHours();
+    const diff = Math.floor(idx / 24) - currentDayOffset;
+    const isToday = diff === 0;
     // 「現在」セルは正時の予報値でなく、上部カードと同じcurrent(実測)値を使い、両者の表示を一致させる
-    const isNowCell = isCurrentDayView && hour === currentHourVal;
+    const isNowCell = isToday && hour === currentHourVal;
     const temp = isNowCell ? current.temperature_2m : hourly.temperature_2m[idx];
     const rad = isNowCell ? current.shortwave_radiation : hourly.shortwave_radiation[idx];
     const wind = isNowCell ? current.wind_speed_10m : hourly.wind_speed_10m[idx];
@@ -534,7 +572,7 @@ function renderActiveDayTimelineAndGraph() {
     );
     const weatherLabel = getWeatherLabel(precipitation, weathercode, hour);
 
-    dayDataPoints.push({
+    points.push({
       hour,
       temp,
       rad,
@@ -549,52 +587,28 @@ function renderActiveDayTimelineAndGraph() {
           : { air: temp, dewPoint: hourly.dew_point_2m?.[idx], wet: hourly.wet?.[idx] },
       ),
       weatherLabel: weatherLabel.label,
+      isCurrent: isNowCell,
+      isPast: isToday && hour < currentHourVal,
+      // 日の境目の目印(今日の先頭には付けない)
+      dayLabel:
+        hour === 0 && !isToday
+          ? getDayTabLabel(timeStr.slice(0, 10), diff).date
+          : undefined,
     });
-
-    if (isCurrentDayView && hour === currentHourVal) {
-      currentHourIndex = idx - startIndex;
-    }
   }
 
-  const timelineDisplayPoints = dayDataPoints.map((dp) => ({
-    ...dp,
-    isCurrent: isCurrentDayView && dp.hour === currentHourVal,
-    isPast: isCurrentDayView && dp.hour < currentHourVal,
-  }));
+  timelineFirstDay = currentDayOffset;
+  timelineLength = points.length;
+  viewportWidth = outerContainer.clientWidth;
+  maxScrollWidth = 2 * graphPaddingLeft + (points.length - 1) * hourStepWidth;
+  scrollArea.style.width = `${maxScrollWidth}px`;
 
-  const graphDetailsContainer = document.getElementById(
-    "graph-hourly-details",
+  renderHourlyGraphDetails(
+    document.getElementById("graph-hourly-details"),
+    points,
   );
-  renderHourlyGraphDetails(graphDetailsContainer, timelineDisplayPoints);
-  const graphDrawPromise = drawCanvasGraph({
-    ctx,
-    dataPoints: dayDataPoints,
-    currentHourVal,
-    highlightCurrent: isCurrentDayView,
-    maxScrollWidth,
-    canvasHeight,
-    hourStepWidth,
-    graphPaddingLeft,
-    shouldAbort: () => renderToken !== graphRenderToken,
-  });
-  if (graphDrawPromise?.catch) {
-    graphDrawPromise.catch((error) => {
-      console.error("キャンバス描画に失敗しました:", error);
-    });
-  }
-
-  const isCompactViewport =
-    window.matchMedia("(max-width: 640px)").matches;
-  if (isCurrentDayView) {
-    const targetPixel = isCompactViewport
-      ? currentHourIndex * hourStepWidth - graphPaddingLeft
-      : currentHourIndex * hourStepWidth -
-        viewportWidth / 2 +
-        graphPaddingLeft;
-    scrollToX(-targetPixel);
-  } else {
-    scrollToX(0);
-  }
+  drawGraph(points, renderToken);
+  showDay(selectedDayOffset);
 
   window.lucide?.createIcons();
 }
@@ -624,7 +638,7 @@ function handleDragMove(clientX) {
   }
 
   scrollLeftOffset = targetX;
-  scrollArea.style.transform = `translateX(${scrollLeftOffset}px)`;
+  applyScroll();
 }
 
 // 滑らかなスナップ補正
@@ -641,7 +655,7 @@ function handleDragEnd() {
     hourStepWidth,
   );
 
-  scrollArea.style.transform = `translateX(${scrollLeftOffset}px)`;
+  applyScroll();
 }
 
 // 画面幅変化時の自動リサイズ
@@ -651,10 +665,7 @@ let lastResizeWidth = window.innerWidth;
 window.addEventListener("resize", () => {
   if (window.innerWidth === lastResizeWidth) return;
   lastResizeWidth = window.innerWidth;
-  if (weatherForecastData) {
-    initGraphSizing();
-    renderActiveDayTimelineAndGraph();
-  }
+  renderTimeline();
 });
 
 // DOM構築完了後に安全に起動

@@ -345,7 +345,7 @@
           >
             <span class="flex items-center gap-1"
               ><i data-lucide="info" class="w-3.5 h-3.5"></i
-              >左右にドラッグして全時間帯の温度を確認できます</span
+              >左右にドラッグして先の日まで確認できます</span
             >
             <span id="graph-date-indicator" class="text-slate-700 shrink-0 whitespace-nowrap">今日</span>
           </div>
@@ -357,7 +357,7 @@
           >
             <!-- インタラクティブなスワイプ折れ線グラフ -->
             <div id="graph-scroll-area" class="graph-scroll-area">
-              <canvas id="line-graph-canvas"></canvas>
+              <div id="graph-canvases" class="flex"></div>
               <div id="graph-hourly-details" class="pt-0.5 pb-0"></div>
             </div>
           </div>

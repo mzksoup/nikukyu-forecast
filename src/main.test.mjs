@@ -64,8 +64,11 @@ function fakeElement() {
       toggle: (name, on) => (on ? element.classList.add(name) : element.classList.remove(name)),
     },
     clientWidth: 375,
-    offsetWidth: 1700,
+    get offsetWidth() {
+      return parseFloat(this.style.width) || 1700;
+    },
     addEventListener: (type, listener) => (listeners[type] = listener),
+    press: (key) => listeners.keydown?.({ key, preventDefault() {} }),
     click: () => listeners.click?.(),
     children: [],
     appendChild(child) {
@@ -74,7 +77,9 @@ function fakeElement() {
     },
     setAttribute() {},
     focus() {},
-    replaceChildren() {},
+    replaceChildren(...nodes) {
+      this.children = nodes;
+    },
     getContext: () => canvasContext,
   };
   return element;
@@ -151,8 +156,9 @@ test("上部カードと「現在」の欄は同じ判定になる", async () =>
 
   assert.match(byId("result-card").innerHTML, /冷え込み（気温0℃以下）/);
   const cells = byId("graph-hourly-details").children.at(-1).children.map((c) => c.innerHTML);
+  assert.equal(cells.length, 7 * 24, "7日分がつながっている");
   assert.equal(cells.filter((html) => html.includes(">冷え込み<")).length, 1, "氷点下は「現在」の欄だけ");
-  assert.equal(cells.filter((html) => html.includes(">安全<")).length, 23);
+  assert.equal(cells.filter((html) => html.includes(">安全<")).length, 7 * 24 - 1);
 });
 
 test("時間別の欄にも、直近24時間の雨雪が伝わる", async () => {
@@ -162,8 +168,8 @@ test("時間別の欄にも、直近24時間の雨雪が伝わる", async () => 
   await reload();
   const cellsOf = () => byId("graph-hourly-details").children.at(-1).children.map((c) => c.innerHTML);
 
-  byId("day-tab-1").click(); // 明日は0時の雪が24時間効く
-  assert.equal(cellsOf().filter((html) => html.includes(">凍結注意<")).length, 24);
+  const tomorrow = cellsOf().slice(24, 48); // 0時の雪が24時間効く
+  assert.equal(tomorrow.filter((html) => html.includes(">凍結注意<")).length, 24);
 });
 
 const HOUR = 60 * 60 * 1000;
@@ -262,4 +268,31 @@ test("別の地点に切り替えたら、取得が終わるまで前の地点�
   await settle();
   assert.ok(!byId("result-card").classList.contains("hidden"));
   assert.ok(!byId("timeline-section").classList.contains("hidden"));
+});
+
+test("グラフを送って0時をまたぐと日付タブが翌日になり、戻すと今日に戻る", async () => {
+  stale = false;
+  navigator.geolocation.getCurrentPosition = () => {};
+  await reload();
+  byId("day-tab-1").click(); // 明日の0時が左端
+  assert.equal(shownDate(), label(1));
+
+  const graph = byId(".graph-outer-container");
+  graph.press("ArrowLeft"); // 1時間戻ると今日の23時
+  assert.equal(shownDate(), label(0));
+  graph.press("ArrowRight");
+  assert.equal(shownDate(), label(1));
+});
+
+test("グラフのcanvasは1日ごとに分かれ、合わせた幅が時間別の欄とそろう", async () => {
+  stale = false;
+  await reload();
+  const widths = byId("graph-canvases").children.map((c) => parseFloat(c.style.width));
+
+  assert.equal(widths.length, 7);
+  assert.ok(widths.every((width) => width <= 24 * 70 + 18), "1枚は1日ぶんまで");
+  assert.equal(
+    widths.reduce((sum, width) => sum + width, 0),
+    parseFloat(byId("graph-scroll-area").style.width),
+  );
 });
