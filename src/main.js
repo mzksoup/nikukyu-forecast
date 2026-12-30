@@ -305,12 +305,17 @@ async function fetchPrediction(lat, lon) {
   const requestToken = ++predictionToken;
   // 成功時でなく開始時に覚える。地点名は取得の前に書き換わっているので、失敗してもこの場所で取り直す
   lastRequest = { lat, lon, at: Date.now() };
+  document.getElementById("error-card")?.classList.add("hidden");
   let responseData = null;
   try {
     responseData = validateForecast(await fetchWeatherForecast(lat, lon));
   } catch (error) {
     if (requestToken !== predictionToken) return;
     if (loader) loader.classList.add("hidden");
+    lastRequest.at = 0; // 次に画面へ戻った時、時間を待たずに取り直す
+    // 古い値や前の場所の値を「現在」と誤解しないように隠す。成功すると描き直して戻る
+    document.getElementById("result-card")?.classList.add("hidden");
+    document.getElementById("timeline-section")?.classList.add("hidden");
     showError(
       error instanceof Error
         ? error.message

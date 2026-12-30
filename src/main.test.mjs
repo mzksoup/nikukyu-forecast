@@ -12,6 +12,7 @@ const label = (offset) => getDayTabLabel(dateKey(offset), offset).date;
 
 let stale = true; // trueの間は、昨日から始まる予報を返す
 let coldNow = false; // trueの間は、currentだけ氷点下にする
+let broken = false; // trueの間は、中身の欠けた応答を返す(取得の失敗)
 let snowTomorrow = false; // trueの間は、時間別が1℃で、明日の0時だけ雪
 
 function fakeForecast() {
@@ -105,7 +106,7 @@ globalThis.Image = class {
 const requests = [];
 globalThis.fetch = async (url) => {
   requests.push(String(url));
-  return { ok: true, json: async () => fakeForecast() };
+  return { ok: true, json: async () => (broken ? { current: {}, hourly: {} } : fakeForecast()) };
 };
 // 時計だけを進められるようにする(日付の表示には影響しない)
 let clockShift = 0;
@@ -207,4 +208,22 @@ test("先の日を選んだまま日付をまたいで戻っても、同じ日�
 
   assert.equal(forecastRequests().length, before + 1);
   assert.equal(shownDate(), label(3));
+});
+
+test("取り直しに失敗したら古い値を隠し、次に戻った時にすぐ取り直す", async () => {
+  stale = false;
+  await reload();
+  const hidden = (id) => byId(id).classList.contains("hidden");
+
+  broken = true;
+  await comeBack(HOUR);
+  assert.ok(hidden("result-card"), "古い値を「現在」として見せない");
+  assert.ok(hidden("timeline-section"), "時間別の「現在」の欄も見せない");
+  assert.ok(!hidden("error-card"));
+
+  broken = false;
+  await comeBack(0);
+  assert.ok(!hidden("result-card"));
+  assert.ok(!hidden("timeline-section"));
+  assert.ok(hidden("error-card"), "成功したらエラーは消す");
 });
