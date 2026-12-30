@@ -35,8 +35,7 @@ function normalizeNumber(value) {
 }
 
 function getPrecipitationLabel(mm) {
-  if (mm >= 20)
-    return { label: "激しい雨", meteoconsName: "thunderstorms-day-rain" };
+  if (mm >= 20) return { label: "激しい雨", meteoconsName: "rain" };
   if (mm >= 10) return { label: "強い雨", meteoconsName: "rain" };
   if (mm >= 3) return { label: "雨", meteoconsName: "rain" };
   if (mm >= 1) return { label: "小雨", meteoconsName: "partly-cloudy-day-rain" };
@@ -109,8 +108,7 @@ export function getWeatherIcon(code, precipitation = 0, hour = 12) {
 
   let icon;
   if (precipitationAmount != null && precipitationAmount > 0) {
-    if (precipitationAmount >= 20) icon = "thunderstorms-day-rain";
-    else if (precipitationAmount >= 1) icon = "rain";
+    if (precipitationAmount >= 1) icon = "rain";
     else icon = "partly-cloudy-day-rain";
   } else if (wmo == null) {
     icon = "overcast-day";

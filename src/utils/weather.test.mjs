@@ -22,3 +22,8 @@ test("夜の曇りアイコンにも日本語ラベルがつく", () => {
 test("夜の雷雨も「雷雨」と出る", () => {
   assert.equal(getWeatherLabel(5, 95, 22).label, "雷雨");
 });
+
+test("雷のコードがない激しい雨は、雷雨にしない(文字も絵も雨)", () => {
+  assert.equal(getWeatherLabel(25, 65, 12).label, "激しい雨");
+  assert.equal(getWeatherIcon(65, 25, 12), "rain");
+});
