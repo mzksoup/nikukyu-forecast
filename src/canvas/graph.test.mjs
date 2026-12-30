@@ -139,11 +139,12 @@ test("0時(最初の点)のマーカー自体が目盛りラベル欄に食い�
     top: marker.y - marker.radius,
     bottom: marker.y + marker.radius,
   };
-  for (const t of [0, 10, 20, 30, 40, 50, 60]) {
-    const tickLabel = ctx.__textBoxes.find((b) => b.text === `${t}℃`);
+  const tickLabels = ctx.__textBoxes.filter((b) => b.text.endsWith("℃"));
+  assert.ok(tickLabels.length >= 4, "0℃〜30℃の目盛りは必ず描かれる");
+  for (const tickLabel of tickLabels) {
     assert.ok(
       !boxesIntersect(tickLabel, markerBox),
-      `0時のマーカーが${t}℃の目盛りラベルと重ならないこと`,
+      `0時のマーカーが${tickLabel.text}の目盛りラベルと重ならないこと`,
     );
   }
 });
@@ -166,11 +167,12 @@ test("0時台の気温が目盛りの少し上(21.8度など)でも、下に逃�
 
   const dataLabel = ctx.__textBoxes.find((b) => b.text === "21.8°");
   assert.ok(dataLabel, "21.8°のデータラベルが描画されること");
-  for (const t of [0, 10, 20, 30, 40, 50, 60]) {
-    const tickLabel = ctx.__textBoxes.find((b) => b.text === `${t}℃`);
+  const tickLabels = ctx.__textBoxes.filter((b) => b.text.endsWith("℃"));
+  assert.ok(tickLabels.length >= 4, "0℃〜30℃の目盛りは必ず描かれる");
+  for (const tickLabel of tickLabels) {
     assert.ok(
       !boxesIntersect(tickLabel, dataLabel),
-      `21.8°のデータラベルが${t}℃の目盛りラベルと重ならないこと`,
+      `21.8°のデータラベルが${tickLabel.text}の目盛りラベルと重ならないこと`,
     );
   }
 });
@@ -361,12 +363,25 @@ for (const temps of [[-4.1, -3.9], [-10.6, -9.0], [-29.0, -5.0]]) {
   });
 }
 
-test("0℃以上だけの日は、縦軸が今までと同じ(-5〜60℃)", async () => {
-  const ctx = await drawTemps([0, 45]);
+test("0℃以上だけの日は、縦軸の下限が-5℃のまま", async () => {
+  const ctx = await drawTemps([0, 45]); // 上限は50℃
   const tick = ctx.__textBoxes.find((b) => b.text === "20℃");
-  const expectedY = 190 - (25 / 65) * 150;
+  const expectedY = 190 - (25 / 55) * 150;
   assert.equal(tick.bottom, expectedY - 4 + 3);
 });
+
+// 上限は(最高+5)を10の倍数に切り上げる。25℃の「注意」の線が見えるように、30℃より下げない
+for (const [highest, top] of [[3, 30], [25, 30], [25.1, 40], [38, 50], [69.1, 80]]) {
+  test(`最高が${highest}℃なら、縦軸の上限は${top}℃`, async () => {
+    const ctx = await drawTemps([0, highest]);
+    const ticks = [...new Set(ctx.__textBoxes.filter((b) => b.text.endsWith("℃")).map((b) => b.text))];
+    assert.equal(ticks.at(-1), `${top}℃`);
+    // 上限の目盛りはグラフ枠の上端(y=40)にあり、最高の点はその下に収まる
+    assert.equal(ctx.__textBoxes.find((b) => b.text === `${top}℃`).bottom, 40 - 4 + 3);
+    const marker = ctx.__arcs.filter((a) => a.radius === 5.5)[1];
+    assert.ok(marker.y - marker.radius >= 40, `点の上端 ${marker.y - marker.radius}`);
+  });
+}
 
 // --- 数日分を切れ目なく描く ---
 const twoDays = () =>
