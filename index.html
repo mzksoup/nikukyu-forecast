@@ -272,19 +272,19 @@
               アスファルト路面の状態を解析中...
             </h2>
             <p class="text-xs text-slate-400 max-w-sm">
-              上のボタンをタップして位置情報を送信すると、現在のアスファルト予測温度および3日間（今日・明日・明後日）の適正予報グラフを表示します。
+              上のボタンをタップして位置情報を送信すると、現在のアスファルト予測温度および7日分の予報グラフを表示します。
             </p>
           </div>
         </div>
       </div>
 
-      <!-- 3日間お散歩タイムライン＆スワイプグラフ -->
+      <!-- お散歩タイムライン＆スワイプグラフ -->
       <div
         id="timeline-section"
         class="hidden bg-white border border-slate-100 rounded-3xl p-5 shadow-sm space-y-5"
       >
         <div
-          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-50 pb-4"
+          class="flex flex-col gap-3 border-b border-slate-50 pb-4"
         >
           <div class="flex items-center space-x-2">
             <div class="p-1.5 bg-orange-50 text-orange-600 rounded-lg">
@@ -295,29 +295,11 @@
             </h3>
           </div>
 
-          <!-- 日付選択タブ -->
+          <!-- 日付選択タブ(中のボタンは src/main.js が作る) -->
           <div
-            class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold shrink-0 self-start sm:self-auto"
-          >
-            <button
-              id="day-tab-0"
-              class="day-tab px-3 py-1.5 rounded-lg transition-custom bg-white text-slate-800 shadow-sm"
-            >
-              今日
-            </button>
-            <button
-              id="day-tab-1"
-              class="day-tab px-3 py-1.5 rounded-lg transition-custom text-slate-400 hover:text-slate-700"
-            >
-              明日
-            </button>
-            <button
-              id="day-tab-2"
-              class="day-tab px-3 py-1.5 rounded-lg transition-custom text-slate-400 hover:text-slate-700"
-            >
-              明後日
-            </button>
-          </div>
+            id="day-tabs"
+            class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold"
+          ></div>
         </div>
 
         <!-- 動的にスライド可能な温度変動グラフエリア -->
@@ -329,7 +311,7 @@
               ><i data-lucide="info" class="w-3.5 h-3.5"></i
               >左右にドラッグして全時間帯の温度を確認できます</span
             >
-            <span id="graph-date-indicator" class="text-slate-700">本日</span>
+            <span id="graph-date-indicator" class="text-slate-700 shrink-0 whitespace-nowrap">今日</span>
           </div>
           <div
             class="graph-outer-container rounded-2xl border border-slate-100 bg-slate-50/50"
