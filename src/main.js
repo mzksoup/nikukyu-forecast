@@ -26,6 +26,8 @@ import { renderHourlyGraphDetails } from "./render/timeline.js";
 import { drawCanvasGraph } from "./canvas/graph.js";
 import { keyboardScrollTarget, snapScrollOffset } from "./utils/scroll.js";
 import { validateForecast } from "./utils/forecast.js";
+import { clearSavedPlace, loadSavedPlace, savePlace } from "./utils/place.js";
+import { initPlaceSearch } from "./render/place-search.js";
 
 // グローバルデータ保持
 let weatherForecastData = null;
@@ -52,6 +54,9 @@ let graphRenderToken = 0;
 let predictionToken = 0;
 // 画面に戻った時に取り直すための、直前に天気を取りに行った場所と時刻
 let lastRequest = null;
+// 現在地の取得は数秒かかる。その間に地名が選ばれたら、遅れて届いた現在地は使わない
+let locationToken = 0;
+let closePlaceSearch;
 
 // --- DOM要素とイベントリスナーの安全な初期化処理 ---
 function initDOMElements() {
@@ -121,6 +126,11 @@ function setupEventListeners() {
   document
     .getElementById("demo-data-button")
     ?.addEventListener("click", tryDemoData);
+
+  closePlaceSearch = initPlaceSearch((place) => {
+    savePlace(place);
+    showPlace(place);
+  });
 
   // 開いたままのページが古い天気を「現在」として出さないように、戻ってきた時に同じ場所で取り直す
   document.addEventListener("visibilitychange", () => {
@@ -196,6 +206,8 @@ function getGeolocatedWeather() {
   const errorCard = document.getElementById("error-card");
   const loadingText = document.getElementById("loading-text");
 
+  closePlaceSearch?.();
+  const token = ++locationToken;
   if (errorCard) errorCard.classList.add("hidden");
   if (loader) loader.classList.remove("hidden");
   if (loadingText) loadingText.innerText = "現在地を特定中...";
@@ -209,55 +221,64 @@ function getGeolocatedWeather() {
   if (!window.isSecureContext && location.hostname !== "localhost") {
     fallbackToIPGeolocation(
       new Error("secure context required for geolocation"),
+      token,
     );
     return;
   }
 
   if (!navigator.geolocation) {
-    fallbackToIPGeolocation(new Error("geolocation unavailable"));
+    fallbackToIPGeolocation(new Error("geolocation unavailable"), token);
     return;
   }
 
   navigator.geolocation.getCurrentPosition(
     async (position) => {
+      if (token !== locationToken) return;
       const lat = position.coords.latitude;
       const lon = position.coords.longitude;
       if (loadingText)
         loadingText.innerText = "都道府県・市区町村名を取得中...";
 
+      let locationLabel = "";
       try {
-        const locationLabel = await reverseGeocodeMunicipality(lat, lon);
-        document.getElementById("location-name").innerText = locationLabel
-          ? `${locationLabel} (GPS現在地)`
-          : `GPS現在地 (緯度:${lat.toFixed(2)} / 経度:${lon.toFixed(2)})`;
+        locationLabel = await reverseGeocodeMunicipality(lat, lon);
       } catch (error) {
         console.warn("GPS位置の逆ジオコーディングに失敗しました:", error);
-        document.getElementById("location-name").innerText =
-          `GPS現在地 (緯度:${lat.toFixed(2)} / 経度:${lon.toFixed(2)})`;
       }
+      if (token !== locationToken) return;
 
+      clearSavedPlace();
+      setLocationName(
+        locationLabel
+          ? `${locationLabel} (GPS現在地)`
+          : `GPS現在地 (緯度:${lat.toFixed(2)} / 経度:${lon.toFixed(2)})`,
+      );
       fetchPrediction(lat, lon);
     },
     (error) => {
+      if (token !== locationToken) return;
       console.warn(
         "GPSでの位置情報特定に失敗したため、IP推定に切り替えます:",
         error,
       );
-      fallbackToIPGeolocation(error);
+      fallbackToIPGeolocation(error, token);
     },
     geoOptions,
   );
 }
 
-async function fallbackToIPGeolocation(reason) {
+async function fallbackToIPGeolocation(reason, token) {
+  if (token !== locationToken) return;
   const loadingText = document.getElementById("loading-text");
   if (loadingText)
     loadingText.innerText = "GPSが使えないため、IPから現在地を推定中...";
   try {
     const location = await getIpGeolocation(reason);
-    document.getElementById("location-name").innerText = location.label
-      ? `${location.label} (IP推定)`
-      : "IP推定の現在地";
+    if (token !== locationToken) return;
+    clearSavedPlace();
+    setLocationName(
+      location.label ? `${location.label} (IP推定)` : "IP推定の現在地",
+    );
     if (loadingText) {
       loadingText.innerText =
         location.source === "freeipapi"
@@ -265,22 +286,37 @@ async function fallbackToIPGeolocation(reason) {
           : "ipapi.co で位置を推定しました";
     }
     await fetchPrediction(location.lat, location.lon);
-    return true;
   } catch (error) {
-    console.error(
-      "すべての位置特定APIが失敗しました。見本の地点を表示します。",
-      error,
-    );
-    tryDemoData();
-    return false;
+    if (token !== locationToken) return;
+    console.error("すべての位置特定APIが失敗しました。", error);
+    showStartPlace();
   }
 }
 
+// 見出しは、現在地(とサンプル)か、自分で指定した場所かを示す
+function setLocationName(name, heading = "現在地") {
+  document.getElementById("location-label").innerText = heading;
+  document.getElementById("location-name").innerText = name;
+}
+
+function showPlace({ label, lat, lon }) {
+  locationToken++;
+  setLocationName(label, "指定した地点");
+  fetchPrediction(lat, lon);
+}
+
+// 起動時と、現在地が取れなかった時。前に選んだ場所がなければサンプルを出す
+function showStartPlace() {
+  const saved = loadSavedPlace();
+  if (saved) showPlace(saved);
+  else tryDemoData();
+}
+
 function tryDemoData() {
+  locationToken++;
   const errorCard = document.getElementById("error-card");
   if (errorCard) errorCard.classList.add("hidden");
-  document.getElementById("location-name").innerText =
-    "東京都 新宿区 (見本の地点)";
+  setLocationName("東京都 新宿区 (サンプル)");
   fetchPrediction(35.69, 139.69);
 }
 
@@ -622,6 +658,6 @@ document.addEventListener("DOMContentLoaded", () => {
   window.lucide?.createIcons();
   startDaySyncTimer();
 
-  // 起動時に白紙画面を防ぐため、自動で東京の天気予測をロード（親切なUX設計）
-  tryDemoData();
+  // 起動時に白紙画面を防ぐ
+  showStartPlace();
 });

@@ -27,6 +27,7 @@ function toPlace({ name, admin1, admin2, latitude, longitude }) {
   // admin2には地名の繰り返しや英字(Fukuoka-shi)が混じる
   const area = admin2 && admin2 !== name && admin2 !== admin1 && !/^[A-Za-z]/.test(admin2) ? admin2 : "";
   return {
+    name,
     label: admin1 && admin1 !== name ? [admin1, name].join(" ") : name,
     detail: [admin1, area].filter(Boolean).join(" "),
     lat: latitude,

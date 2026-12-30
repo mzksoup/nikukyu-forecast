@@ -61,6 +61,7 @@ function fakeElement() {
       add: (name) => (element.className = [...new Set([...classes(element), name])].join(" ")),
       remove: (name) => (element.className = classes(element).filter((c) => c !== name).join(" ")),
       contains: (name) => classes(element).includes(name),
+      toggle: (name, on) => (on ? element.classList.add(name) : element.classList.remove(name)),
     },
     clientWidth: 375,
     offsetWidth: 1700,
@@ -72,6 +73,8 @@ function fakeElement() {
       if (child.id) elements.set(child.id, child);
     },
     setAttribute() {},
+    focus() {},
+    replaceChildren() {},
     getContext: () => canvasContext,
   };
   return element;
@@ -226,4 +229,20 @@ test("取り直しに失敗したら古い値を隠し、次に戻った時に�
   assert.ok(!hidden("result-card"));
   assert.ok(!hidden("timeline-section"));
   assert.ok(hidden("error-card"), "成功したらエラーは消す");
+});
+
+test("現在地の取得中に別の場所へ切り替えたら、遅れて届いた現在地は使わない", async () => {
+  stale = false;
+  let arrive;
+  navigator.geolocation.getCurrentPosition = (ok) => (arrive = ok);
+  byId("gps-load-button").click();
+  await reload(); // 待っている間に、別の場所(サンプル)へ切り替える
+  const before = requests.length;
+
+  arrive({ coords: { latitude: 26.21, longitude: 127.68 } });
+  await settle();
+  await settle();
+
+  assert.equal(requests.length, before);
+  assert.match(byId("location-name").innerText, /サンプル/);
 });
