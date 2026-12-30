@@ -3,6 +3,7 @@ const MUNICIPALITY_KEYS = [
   "town",
   "village",
   "municipality",
+  "administrative",
   "city_district",
   "county",
   "suburb",
@@ -20,7 +21,8 @@ const PREFECTURE_KEYS = [
 export function pickMunicipalityName(address) {
   for (const key of MUNICIPALITY_KEYS) {
     const value = address?.[key];
-    if (value) return value;
+    // 東京都の町村などは city に「東京」が入るので、市区町村名としては使わない
+    if (value && value !== "東京") return value;
   }
   return "";
 }
@@ -34,7 +36,10 @@ export function pickPrefectureName(address) {
 }
 
 export function formatMunicipalityLabel(address) {
-  const prefecture = pickPrefectureName(address);
+  // 東京都だけは都道府県の項目がないので、都道府県コードから補う
+  const prefecture =
+    pickPrefectureName(address) ||
+    (address?.["ISO3166-2-lvl4"] === "JP-13" ? "東京都" : "");
   const municipality = pickMunicipalityName(address);
 
   if (prefecture && municipality) {
