@@ -48,6 +48,7 @@ let scrollLeftOffset = 0; // 現在のスクロール量
 let maxScrollWidth = 1200; // 時間別グラフ全体の幅
 let timelineFirstDay = 0; // グラフの左端の日(予報データの先頭から数えた日数)
 let timelineLength = 0; // グラフに並ぶ時間帯の数
+let timelineCurrentHour = 0; // 「現在」の印を付けた時刻
 let viewportWidth = 0;
 let daySyncTimer = null;
 let lastKnownCurrentOffset = 0; // 前回tick時点のcurrentOffset(変化検知用)
@@ -480,10 +481,11 @@ function scrollToX(targetX) {
 
 // 今日は現在の時間帯が、先の日は0時が見える位置へ移る
 function showDay(dayOffset) {
-  if (!scrollArea || !timelineLength) return;
+  // 隠れている間は幅が測れず、左端に戻って選んだ日が失われるので動かさない
+  if (!scrollArea || !timelineLength || !outerContainer.clientWidth) return;
   let targetPixel = (dayOffset - timelineFirstDay) * 24 * hourStepWidth;
   if (dayOffset === timelineFirstDay) {
-    const currentX = getJstHour(new Date()) * hourStepWidth;
+    const currentX = timelineCurrentHour * hourStepWidth;
     targetPixel = window.matchMedia("(max-width: 640px)").matches
       ? currentX - graphPaddingLeft
       : currentX - viewportWidth / 2 + graphPaddingLeft;
@@ -553,6 +555,7 @@ function renderTimeline() {
     const hour = dateObj.getHours();
     const diff = Math.floor(idx / 24) - currentDayOffset;
     const isToday = diff === 0;
+    const date = getDayTabLabel(timeStr.slice(0, 10), diff).date;
     // 「現在」セルは正時の予報値でなく、上部カードと同じcurrent(実測)値を使い、両者の表示を一致させる
     const isNowCell = isToday && hour === currentHourVal;
     const temp = isNowCell ? current.temperature_2m : hourly.temperature_2m[idx];
@@ -588,17 +591,15 @@ function renderTimeline() {
       ),
       weatherLabel: weatherLabel.label,
       isCurrent: isNowCell,
-      isPast: isToday && hour < currentHourVal,
+      date,
       // 日の境目の目印(今日の先頭には付けない)
-      dayLabel:
-        hour === 0 && !isToday
-          ? getDayTabLabel(timeStr.slice(0, 10), diff).date
-          : undefined,
+      dayLabel: hour === 0 && !isToday ? date : undefined,
     });
   }
 
   timelineFirstDay = currentDayOffset;
   timelineLength = points.length;
+  timelineCurrentHour = currentHourVal;
   viewportWidth = outerContainer.clientWidth;
   maxScrollWidth = 2 * graphPaddingLeft + (points.length - 1) * hourStepWidth;
   scrollArea.style.width = `${maxScrollWidth}px`;

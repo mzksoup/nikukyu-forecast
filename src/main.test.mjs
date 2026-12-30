@@ -296,3 +296,33 @@ test("グラフのcanvasは1日ごとに分かれ、合わせた幅が時間別�
     parseFloat(byId("graph-scroll-area").style.width),
   );
 });
+
+test("時間別の欄は、読み上げ用の日時を持つ", async () => {
+  await reload();
+  const cells = byId("graph-hourly-details").children.at(-1).children.map((c) => c.innerHTML);
+
+  assert.ok(cells[25].includes(`<span class="sr-only">${label(1)} 1時</span>`));
+});
+
+test("時刻が進んでから「今日」を押しても、「現在」の欄がある位置へ移る", async () => {
+  const RealDate = Date;
+  const setClock = (time) => {
+    const fixed = RealDate.parse(`${dateKey(0)}T${time}+09:00`);
+    globalThis.Date = class extends RealDate {
+      constructor(...args) {
+        if (args.length) super(...args);
+        else super(fixed);
+      }
+    };
+  };
+  try {
+    setClock("13:00:00");
+    await reload();
+    setClock("14:30:00");
+    byId("day-tab-0").click();
+
+    assert.equal(byId("graph-scroll-area").style.transform, `translateX(-${13 * 70 - 44}px)`);
+  } finally {
+    globalThis.Date = RealDate;
+  }
+});
