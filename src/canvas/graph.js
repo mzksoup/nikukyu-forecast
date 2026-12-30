@@ -135,24 +135,20 @@ export async function drawCanvasGraph({
   ctx.strokeStyle = "rgba(226, 232, 240, 0.8)";
   ctx.lineWidth = 1;
   ctx.font = "bold 9px sans-serif";
-  ctx.textAlign = "left";
+  const ticks = [0, 10, 20, 30, 40, 50, 60];
   // 目盛りの文字は、各日の左端に描く(タブで先の日に移っても読めるように)
+  const tickLeft = 14; // 日の境目の縦線(左端から9px)より右
   const dayWidth = 24 * hourStepWidth;
   const dayCount = Math.ceil(dataPoints.length / 24);
   let tickColumnRight = 0; // 日の左端から、目盛りの文字の右端まで
-  [0, 10, 20, 30, 40, 50, 60].forEach((t) => {
+  ticks.forEach((t) => {
     const y = getCanvasY(t);
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(maxScrollWidth, y);
     ctx.stroke();
 
-    const text = `${t}℃`;
-    tickColumnRight = Math.max(tickColumnRight, 8 + ctx.measureText(text).width);
-    ctx.fillStyle = "rgba(100, 116, 139, 0.7)";
-    for (let day = 0; day < dayCount; day++) {
-      ctx.fillText(text, day * dayWidth + 8, y - 4);
-    }
+    tickColumnRight = Math.max(tickColumnRight, tickLeft + ctx.measureText(`${t}℃`).width);
   });
 
   for (let i = 0; i < dataPoints.length; i++) {
@@ -197,18 +193,18 @@ export async function drawCanvasGraph({
       ctx.fillText("現在", x, startY - 22);
     }
 
-    // 日の境目。縦線は、目盛りの文字より左に引く
+    // 日の境目。23時と0時の中間に引く
     if (dp.dayLabel) {
-      const dayLeft = x - paddingLeft;
+      const dayLeft = x - hourStepWidth / 2;
       ctx.strokeStyle = "rgba(148, 163, 184, 0.9)";
       ctx.beginPath();
-      ctx.moveTo(dayLeft + 1, 0);
-      ctx.lineTo(dayLeft + 1, canvasHeight);
+      ctx.moveTo(dayLeft, 0);
+      ctx.lineTo(dayLeft, canvasHeight);
       ctx.stroke();
       ctx.fillStyle = "rgba(51, 65, 85, 1)";
       ctx.font = "bold 10px sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText(dp.dayLabel, dayLeft + 8, 12);
+      ctx.fillText(dp.dayLabel, dayLeft + 7, 12);
     }
   }
 
@@ -228,6 +224,21 @@ export async function drawCanvasGraph({
     }
   }
   ctx.stroke();
+
+  // 目盛りの文字は折れ線の後に描く。日の境目では線が文字の裏を通るので、白で縁取る
+  ctx.font = "bold 9px sans-serif";
+  ctx.textAlign = "left";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "rgba(248, 250, 252, 0.95)";
+  ctx.fillStyle = "rgba(100, 116, 139, 1)";
+  for (const t of ticks) {
+    for (let day = 0; day < dayCount; day++) {
+      const left = day * dayWidth + tickLeft;
+      ctx.strokeText(`${t}℃`, left, getCanvasY(t) - 4);
+      ctx.fillText(`${t}℃`, left, getCanvasY(t) - 4);
+    }
+  }
 
   for (let i = 0; i < dataPoints.length; i++) {
     if (shouldAbort()) return;

@@ -46,6 +46,7 @@ function makeCtx() {
     },
     fill() {},
     drawImage() {},
+    strokeText() {},
     measureText(text) {
       const w = text.length * (font.includes("bold") ? 6 : 5);
       return { width: w };
@@ -53,7 +54,7 @@ function makeCtx() {
     fillText(text, x, y) {
       const w = this.measureText(text).width;
       const left = this.textAlign === "center" ? x - w / 2 : x;
-      textBoxes.push({ text, left, right: left + w, top: y - 8, bottom: y + 3 });
+      textBoxes.push({ text, left, right: left + w, top: y - 8, bottom: y + 3, strokesBefore: strokes.length });
     },
     __textBoxes: textBoxes,
     __arcs: arcs,
@@ -274,7 +275,7 @@ test("同じctxで2回描画しても(前回のtextAlignが残っても)目盛�
 
   const tickLabel = ctx.__textBoxes.find((b) => b.text === "20℃");
   const dataLabel = ctx.__textBoxes.find((b) => b.text === "19.3°");
-  assert.equal(tickLabel.left, 8, "2回目の描画でも目盛りラベルは左端起点のまま");
+  assert.equal(tickLabel.left, 14, "2回目の描画でも目盛りラベルは左端起点のまま");
   assert.ok(
     !boxesIntersect(tickLabel, dataLabel),
     "2回目の描画でも目盛りラベルとデータラベルの描画範囲が重ならないこと",
@@ -407,7 +408,20 @@ test("「現在」は1か所だけ(翌日の同じ時刻には出ない)", async
 test("各日の左端に目盛りを描き、翌日の始まりに日付を出す", async () => {
   const ctx = await drawTwoDays();
   const ticks = ctx.__textBoxes.filter((b) => b.text === "20℃").map((b) => b.left);
-  assert.deepEqual(ticks, [8, 8 + 24 * 70]);
+  assert.deepEqual(ticks, [14, 14 + 24 * 70]);
   const date = ctx.__textBoxes.find((b) => b.text === "1/1");
   assert.ok(date.left >= 24 * 70 && date.left < 24 * 70 + 70);
+});
+
+test("日の境目の縦線は、23時と0時の中間に引く", async () => {
+  const ctx = await drawTwoDays();
+  const divider = ctx.__strokes.find((s) => s.points[0]?.y === 0 && s.points[1]?.y === 260);
+  assert.equal(divider.points[0].x, GRAPH_PADDING_LEFT + 23.5 * 70);
+});
+
+test("目盛りの文字は折れ線の後に描く(境目で線が文字を横切らない)", async () => {
+  const ctx = await drawTwoDays();
+  const line = ctx.__strokes.findIndex((s) => s.lineWidth === 3);
+  const ticks = ctx.__textBoxes.filter((b) => b.text.endsWith("℃"));
+  assert.ok(ticks.every((tick) => tick.strokesBefore > line));
 });
