@@ -11,6 +11,7 @@ const dateKey = (offset) =>
 const label = (offset) => getDayTabLabel(dateKey(offset), offset).date;
 
 let stale = true; // trueの間は、昨日から始まる予報を返す
+let coldNow = false; // trueの間は、currentだけ氷点下にする
 
 function fakeForecast() {
   const first = stale ? -1 : 0;
@@ -22,8 +23,9 @@ function fakeForecast() {
   return {
     current: {
       time: time[0],
-      temperature_2m: 10,
-      shortwave_radiation: 100,
+      temperature_2m: coldNow ? -5 : 10,
+      dew_point_2m: -10,
+      shortwave_radiation: coldNow ? 0 : 100,
       wind_speed_10m: 2,
       precipitation: 0,
       weather_code: 0,
@@ -54,7 +56,9 @@ function fakeElement() {
     offsetWidth: 1700,
     addEventListener: (type, listener) => (listeners[type] = listener),
     click: () => listeners.click?.(),
+    children: [],
     appendChild(child) {
+      this.children.push(child);
       if (child.id) elements.set(child.id, child);
     },
     setAttribute() {},
@@ -114,4 +118,16 @@ test("日付をまたいで天気を取り直しても、選んだ日付がず�
   stale = false;
   await reload();
   assert.equal(shownDate(), label(3), "先の日を選んで取り直しても同じ日付");
+});
+
+test("上部カードと「現在」の欄は同じ判定になる", async () => {
+  stale = false;
+  coldNow = true;
+  await reload();
+  byId("day-tab-0").click();
+
+  assert.match(byId("result-card").innerHTML, /冷え込み（気温0℃以下）/);
+  const cells = byId("graph-hourly-details").children.at(-1).children.map((c) => c.innerHTML);
+  assert.equal(cells.filter((html) => html.includes(">冷え込み<")).length, 1, "氷点下は「現在」の欄だけ");
+  assert.equal(cells.filter((html) => html.includes(">安全<")).length, 23);
 });

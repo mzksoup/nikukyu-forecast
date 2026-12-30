@@ -3,6 +3,7 @@ import {
   getWeatherIcon,
 } from "../utils/weather.js";
 import { getJstHour } from "../utils/date.js";
+import { roundForDisplay } from "../utils/temperature.js";
 
 export function renderResultCard(resultCard, current, currentSurface, meta) {
   if (!resultCard) return;
@@ -51,7 +52,7 @@ export function renderResultCard(resultCard, current, currentSurface, meta) {
           </div>
           <div class="text-left">
             <span class="text-[10px] font-bold block opacity-80">推定アスファルト温度</span>
-            <div class="text-3xl font-black tracking-tight">${currentSurface.toFixed(1)} <span class="text-lg font-normal">℃</span></div>
+            <div class="text-3xl font-black tracking-tight">${roundForDisplay(currentSurface).toFixed(1)} <span class="text-lg font-normal">℃</span></div>
           </div>
         </div>
       </div>

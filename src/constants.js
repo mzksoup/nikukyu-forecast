@@ -10,5 +10,10 @@ export const SURFACE_TEMP_SAFE_MAX = 25;
 export const SURFACE_TEMP_CAUTION_MAX = 35;
 export const SURFACE_TEMP_DANGER_MAX = 45;
 
+// 冬の判定。3℃は寒地土木研究所の国道の実測(気温約3.3℃で路面0℃)に合わせて安全側に取った
+export const FREEZE_AIR_MAX = 3;
+// 気温と露点の差がこれ以下なら霜が出やすい(ウェザーニューズの無降水凍結の予測手法)
+export const FROST_SPREAD_MAX = 2;
+
 // 予報を表示する日数(今日を含む)
 export const FORECAST_DAYS = 7;

@@ -1,4 +1,5 @@
 import { getWeatherIcon } from "../utils/weather.js";
+import { roundForDisplay } from "../utils/temperature.js";
 import {
   SURFACE_TEMP_SAFE_MAX,
   SURFACE_TEMP_CAUTION_MAX,
@@ -230,7 +231,7 @@ export async function drawCanvasGraph({
     ctx.fill();
 
     ctx.font = "bold 10px sans-serif";
-    const label = `${dp.surfaceTemp.toFixed(1)}°`;
+    const label = `${roundForDisplay(dp.surfaceTemp).toFixed(1)}°`;
     const labelWidth = ctx.measureText(label).width;
     ctx.fillStyle = "rgba(15, 23, 42, 1)";
 

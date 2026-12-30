@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { validateForecast } from "./forecast.js";
+import { trimPastHours, validateForecast } from "./forecast.js";
 
 const makeForecast = () => ({
   current: {
@@ -60,4 +60,43 @@ test("日射量以外(風速など)は、nullなら補わずエラーにする",
   const data = makeForecast();
   data.current.wind_speed_10m = null;
   assert.throws(() => validateForecast(data), /欠け/);
+});
+
+// 前日分を含む応答: 1/1 00:00 から 8日分。rainAt は雨が降った時刻の番号
+function withPastDay(rainAt = [], currentHour = 24) {
+  const time = Array.from({ length: 8 * 24 }, (_, i) => {
+    const d = new Date(Date.UTC(2027, 0, 1, i));
+    return d.toISOString().slice(0, 16);
+  });
+  return {
+    current: { time: time[currentHour], precipitation: 0 },
+    hourly: { time, precipitation: time.map((_, i) => (rainAt.includes(i) ? 0.1 : 0)) },
+  };
+}
+
+test("前日分は取り除き、時間別データは今日から始まる", () => {
+  const { hourly } = trimPastHours(withPastDay());
+  assert.equal(hourly.time.length, 7 * 24);
+  assert.equal(hourly.time[0], "2027-01-02T00:00");
+  assert.equal(hourly.precipitation.length, 7 * 24);
+  assert.equal(hourly.wet.length, 7 * 24);
+});
+
+test("直近24時間の雨雪: 昨日1時の雨は今日0時に効き、昨日0時の雨は効かない", () => {
+  assert.equal(trimPastHours(withPastDay([1])).hourly.wet[0], true);
+  assert.equal(trimPastHours(withPastDay([0])).hourly.wet[0], false);
+});
+
+test("現在の値にも雨雪の印が付く(今降っている場合を含む)", () => {
+  assert.equal(trimPastHours(withPastDay([10], 30)).current.wet, true);
+  assert.equal(trimPastHours(withPastDay([2], 30)).current.wet, false);
+  const raining = withPastDay();
+  raining.current.precipitation = 0.5;
+  assert.equal(trimPastHours(raining).current.wet, true);
+});
+
+test("前日分がない応答や、形が崩れた応答でも壊れない", () => {
+  const sevenDays = { current: {}, hourly: { time: Array(168).fill("x") } };
+  assert.equal(trimPastHours(sevenDays).hourly.time.length, 168);
+  assert.deepEqual(trimPastHours({}), {});
 });

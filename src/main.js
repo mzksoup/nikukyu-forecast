@@ -321,6 +321,11 @@ async function fetchPrediction(lat, lon) {
   renderAllForecasts();
 }
 
+// 上部カードと「現在」の欄は、同じcurrentの値で判定する
+function currentConditions(current) {
+  return { air: current.temperature_2m, dewPoint: current.dew_point_2m, wet: current.wet };
+}
+
 function renderAllForecasts() {
   if (!weatherForecastData) return;
 
@@ -331,7 +336,7 @@ function renderAllForecasts() {
     current.wind_speed_10m,
     current.precipitation,
   );
-  const meta = getStatusMetadata(currentSurface);
+  const meta = getStatusMetadata(currentSurface, currentConditions(current));
 
   const resultCard = document.getElementById("result-card");
   renderResultCard(resultCard, current, currentSurface, meta);
@@ -477,7 +482,12 @@ function renderActiveDayTimelineAndGraph() {
       precipitation,
       weathercode,
       surfaceTemp: calculatedTs,
-      meta: getStatusMetadata(calculatedTs),
+      meta: getStatusMetadata(
+        calculatedTs,
+        isNowCell
+          ? currentConditions(current)
+          : { air: temp, dewPoint: hourly.dew_point_2m?.[idx], wet: hourly.wet?.[idx] },
+      ),
       weatherLabel: weatherLabel.label,
     });
 
