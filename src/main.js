@@ -3,6 +3,7 @@ import {
   FORECAST_DAYS,
   GRAPH_PADDING_LEFT,
   HOUR_STEP_WIDTH,
+  REFETCH_AFTER_MS,
 } from "./constants.js";
 import {
   getDayTabLabel,
@@ -49,6 +50,8 @@ const graphPaddingLeft = GRAPH_PADDING_LEFT;
 let graphRenderToken = 0;
 // 起動時のデモと現在地の取得が重なっても、最後に始めた取得の結果だけを使う
 let predictionToken = 0;
+// 画面に戻った時に取り直すための、直前に天気を取りに行った場所と時刻
+let lastRequest = null;
 
 // --- DOM要素とイベントリスナーの安全な初期化処理 ---
 function initDOMElements() {
@@ -118,6 +121,13 @@ function setupEventListeners() {
   document
     .getElementById("demo-data-button")
     ?.addEventListener("click", tryDemoData);
+
+  // 開いたままのページが古い天気を「現在」として出さないように、戻ってきた時に同じ場所で取り直す
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || !lastRequest) return;
+    if (Date.now() - lastRequest.at < REFETCH_AFTER_MS) return;
+    fetchPrediction(lastRequest.lat, lastRequest.lon);
+  });
 
   // アコーディオン
   ["acc-logic", "acc-safety", "acc-disclaimer", "acc-faq"].forEach((id) => {
@@ -293,6 +303,8 @@ async function fetchPrediction(lat, lon) {
   }
 
   const requestToken = ++predictionToken;
+  // 成功時でなく開始時に覚える。地点名は取得の前に書き換わっているので、失敗してもこの場所で取り直す
+  lastRequest = { lat, lon, at: Date.now() };
   let responseData = null;
   try {
     responseData = validateForecast(await fetchWeatherForecast(lat, lon));

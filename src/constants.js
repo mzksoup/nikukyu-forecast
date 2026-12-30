@@ -17,3 +17,6 @@ export const FROST_SPREAD_MAX = 2;
 
 // 予報を表示する日数(今日を含む)
 export const FORECAST_DAYS = 7;
+
+// 画面に戻った時、前の取得からこれ以上たっていたら天気を取り直す
+export const REFETCH_AFTER_MS = 60 * 60 * 1000;
