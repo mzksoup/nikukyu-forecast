@@ -43,7 +43,7 @@ export function renderResultCard(resultCard, current, currentSurface, meta) {
       <div class="flex flex-col md:flex-row items-center justify-between gap-6">
         <div class="text-center md:text-left space-y-2">
           <h2 class="text-2xl md:text-4xl font-black tracking-tight">${meta.label}</h2>
-          <p class="text-xs ${subTextContrastClass} max-w-md leading-relaxed">${meta.advice}</p>
+          <p class="text-xs ${subTextContrastClass} max-w-md leading-relaxed text-balance">${meta.advice}</p>
         </div>
 
         <div class="${iconBgContrastClass} backdrop-blur-md rounded-3xl p-4 flex items-center space-x-4 shrink-0 min-w-[210px] justify-center border border-white/10 shadow-inner">
