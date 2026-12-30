@@ -70,8 +70,6 @@ function segmentIntersectsRect(x1, y1, x2, y2, rect) {
 export async function drawCanvasGraph({
   ctx,
   dataPoints,
-  currentHourVal,
-  highlightCurrent = false,
   maxScrollWidth,
   canvasHeight,
   hourStepWidth,
@@ -138,7 +136,11 @@ export async function drawCanvasGraph({
   ctx.lineWidth = 1;
   ctx.font = "bold 9px sans-serif";
   ctx.textAlign = "left";
-  const tickLabelBoxes = [0, 10, 20, 30, 40, 50, 60].map((t) => {
+  // 目盛りの文字は、各日の左端に描く(タブで先の日に移っても読めるように)
+  const dayWidth = 24 * hourStepWidth;
+  const dayCount = Math.ceil(dataPoints.length / 24);
+  let tickColumnRight = 0; // 日の左端から、目盛りの文字の右端まで
+  [0, 10, 20, 30, 40, 50, 60].forEach((t) => {
     const y = getCanvasY(t);
     ctx.beginPath();
     ctx.moveTo(0, y);
@@ -146,10 +148,11 @@ export async function drawCanvasGraph({
     ctx.stroke();
 
     const text = `${t}℃`;
-    const width = ctx.measureText(text).width;
+    tickColumnRight = Math.max(tickColumnRight, 8 + ctx.measureText(text).width);
     ctx.fillStyle = "rgba(100, 116, 139, 0.7)";
-    ctx.fillText(text, 8, y - 4);
-    return { left: 8, right: 8 + width, top: y - 4 - 8, bottom: y - 4 + 3 };
+    for (let day = 0; day < dayCount; day++) {
+      ctx.fillText(text, day * dayWidth + 8, y - 4);
+    }
   });
 
   for (let i = 0; i < dataPoints.length; i++) {
@@ -163,7 +166,7 @@ export async function drawCanvasGraph({
     ctx.lineTo(x, startY + graphHeight);
     ctx.stroke();
 
-    if (highlightCurrent && dp.hour === currentHourVal) {
+    if (dp.isCurrent) {
       ctx.fillStyle = "rgba(249, 115, 22, 0.08)";
       ctx.fillRect(x - hourStepWidth / 2, 0, hourStepWidth, canvasHeight);
     }
@@ -188,10 +191,24 @@ export async function drawCanvasGraph({
       ctx.fillText(dp.weatherLabel, x, hourLabelY + 38);
     }
 
-    if (highlightCurrent && dp.hour === currentHourVal) {
+    if (dp.isCurrent) {
       ctx.fillStyle = "rgba(249, 115, 22, 1)";
       ctx.font = "bold 8px sans-serif";
       ctx.fillText("現在", x, startY - 22);
+    }
+
+    // 日の境目。縦線は、目盛りの文字より左に引く
+    if (dp.dayLabel) {
+      const dayLeft = x - paddingLeft;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.9)";
+      ctx.beginPath();
+      ctx.moveTo(dayLeft + 1, 0);
+      ctx.lineTo(dayLeft + 1, canvasHeight);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(51, 65, 85, 1)";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(dp.dayLabel, dayLeft + 8, 12);
     }
   }
 
@@ -211,8 +228,6 @@ export async function drawCanvasGraph({
     }
   }
   ctx.stroke();
-
-  const tickColumnRight = Math.max(...tickLabelBoxes.map((tick) => tick.right));
 
   for (let i = 0; i < dataPoints.length; i++) {
     if (shouldAbort()) return;
@@ -239,7 +254,7 @@ export async function drawCanvasGraph({
     // 隣接する折れ線がラベルを横切るため、交差しない候補位置を順に探す。
     // 左端は常に目盛りラベル欄(0℃〜60℃)の右外へ clamp する。
     const labelGap = 4;
-    const minLeft = tickColumnRight + labelGap;
+    const minLeft = Math.floor(i / 24) * dayWidth + tickColumnRight + labelGap;
     const aboveBaseline = y - 10;
     const belowBaseline = y + 18;
 

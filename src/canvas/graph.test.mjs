@@ -380,3 +380,34 @@ test("0℃以上だけの日は、縦軸が今までと同じ(-5〜60℃)", asyn
   const expectedY = 190 - (25 / 65) * 150;
   assert.equal(tick.bottom, expectedY - 4 + 3);
 });
+
+// --- 数日分を切れ目なく描く ---
+const twoDays = () =>
+  Array.from({ length: 48 }, (_, i) => ({
+    hour: i % 24,
+    surfaceTemp: 10,
+    weathercode: 3,
+    precipitation: 0,
+    meta: { chartColor: "#000" },
+    isCurrent: i === 5,
+    dayLabel: i === 24 ? "1/1" : undefined,
+  }));
+
+async function drawTwoDays() {
+  const ctx = makeCtx();
+  await drawCanvasGraph({ ctx, dataPoints: twoDays(), maxScrollWidth: 3378, canvasHeight: 260, hourStepWidth: 70, graphPaddingLeft: GRAPH_PADDING_LEFT });
+  return ctx;
+}
+
+test("「現在」は1か所だけ(翌日の同じ時刻には出ない)", async () => {
+  const ctx = await drawTwoDays();
+  assert.equal(ctx.__textBoxes.filter((b) => b.text === "現在").length, 1);
+});
+
+test("各日の左端に目盛りを描き、翌日の始まりに日付を出す", async () => {
+  const ctx = await drawTwoDays();
+  const ticks = ctx.__textBoxes.filter((b) => b.text === "20℃").map((b) => b.left);
+  assert.deepEqual(ticks, [8, 8 + 24 * 70]);
+  const date = ctx.__textBoxes.find((b) => b.text === "1/1");
+  assert.ok(date.left >= 24 * 70 && date.left < 24 * 70 + 70);
+});
