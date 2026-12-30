@@ -45,7 +45,10 @@ export function mergePlaces(query, results) {
     .sort((a, b) => (b.population || 0) - (a.population || 0))
     .map(toPlace)
     .filter((p) => !extra.some((e) => e.label === p.label));
-  return [...extra, ...found].slice(0, MAX_CANDIDATES);
+  // 画面で見分けられない候補は、先にある方(人口が多い方)だけ残す
+  const places = [...extra, ...found];
+  const shown = places.map((p) => [p.name, p.detail].join());
+  return places.filter((_, i) => shown.indexOf(shown[i]) === i).slice(0, MAX_CANDIDATES);
 }
 
 // addor.jp には別のページも置くので、キーにアプリ名を入れる

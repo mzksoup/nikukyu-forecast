@@ -25,7 +25,9 @@ export function initPlaceSearch(onSelect) {
   let searchToken = 0; // 後から始めた検索や、閉じた後に、古い結果を出さない
 
   const show = (places, text = "") => {
-    message.textContent = text;
+    // 候補が出たことは、画面には出さず読み上げにだけ伝える
+    message.classList.toggle("sr-only", places.length > 0);
+    message.textContent = places.length ? [places.length, "件の候補があります"].join("") : text;
     list.replaceChildren(...places.map(candidate));
     list.classList.toggle("hidden", !places.length);
   };
@@ -71,7 +73,7 @@ export function initPlaceSearch(onSelect) {
     try {
       const places = await searchPlaces(query);
       if (token !== searchToken) return;
-      show(places, places.length ? "" : NOT_FOUND);
+      show(places, NOT_FOUND);
     } catch (error) {
       console.warn("地名検索に失敗しました:", error);
       if (token === searchToken) show([], FAILED);

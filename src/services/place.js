@@ -1,7 +1,7 @@
 import { fetchJsonWithTimeout } from "../utils/network.js";
 import { mergePlaces, searchTerms } from "../utils/place.js";
 
-// 1回の検索で最大6回問い合わせる(無料枠は非営利で1日1万回まで)。入力のたびではなく、検索を押した時だけ呼ぶ
+// 1回の検索で最大6回問い合わせるので、入力のたびではなく、検索を押した時だけ呼ぶ
 export async function searchPlaces(query, fetchJson = fetchJsonWithTimeout) {
   const settled = await Promise.allSettled(
     searchTerms(query).map((name) => {

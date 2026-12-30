@@ -78,3 +78,8 @@ test("壊れた保存値は無視し、保存が使えないブラウザでも�
   assert.doesNotThrow(() => savePlace({ label: "a", lat: 1, lon: 2 }, broken));
   assert.doesNotThrow(() => clearSavedPlace(broken));
 });
+
+test("表示が同じ候補は1つにする(「清水 静岡県 静岡市」が2件返る)", () => {
+  const places = mergePlaces("清水", [api(1, "清水", "静岡県", "静岡市", 10), api(2, "清水", "静岡県", "静岡市")]);
+  assert.equal(places.length, 1);
+});
