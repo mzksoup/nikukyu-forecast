@@ -246,3 +246,20 @@ test("現在地の取得中に別の場所へ切り替えたら、遅れて届�
   assert.equal(requests.length, before);
   assert.match(byId("location-name").innerText, /サンプル/);
 });
+
+test("別の地点に切り替えたら、取得が終わるまで前の地点の予報を見せない", async () => {
+  stale = false;
+  navigator.geolocation.getCurrentPosition = (ok) => ok({ coords: { latitude: 43.06, longitude: 141.35 } });
+  byId("gps-load-button").click();
+  await settle();
+  await settle();
+  assert.ok(!byId("result-card").classList.contains("hidden"));
+
+  byId("demo-data-button").click(); // 別の地点。応答はまだ
+  assert.ok(byId("result-card").classList.contains("hidden"));
+  assert.ok(byId("timeline-section").classList.contains("hidden"));
+
+  await settle();
+  assert.ok(!byId("result-card").classList.contains("hidden"));
+  assert.ok(!byId("timeline-section").classList.contains("hidden"));
+});

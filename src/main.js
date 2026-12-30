@@ -338,6 +338,12 @@ async function fetchPrediction(lat, lon) {
       "最新の気象予測データを解析中...";
   }
 
+  // 別の地点に切り替える時は、新しい地点名の下に前の地点の予報を残さない
+  if (lastRequest && (lastRequest.lat !== lat || lastRequest.lon !== lon)) {
+    document.getElementById("result-card")?.classList.add("hidden");
+    document.getElementById("timeline-section")?.classList.add("hidden");
+  }
+
   const requestToken = ++predictionToken;
   // 成功時でなく開始時に覚える。地点名は取得の前に書き換わっているので、失敗してもこの場所で取り直す
   lastRequest = { lat, lon, at: Date.now() };
@@ -362,6 +368,7 @@ async function fetchPrediction(lat, lon) {
 
   if (requestToken !== predictionToken) return;
   if (loader) loader.classList.add("hidden");
+  document.getElementById("result-card")?.classList.remove("hidden");
 
   const iconBox = document.getElementById("location-icon-box");
   if (iconBox)

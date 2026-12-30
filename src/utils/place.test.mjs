@@ -92,3 +92,7 @@ test("都道府県を付けて打っても探せる。その都道府県の候�
   assert.deepEqual(places.map((p) => p.label), ["長野県 軽井沢"]);
   assert.equal(mergePlaces("東京都品川区", [])[0].label, "東京都 品川区");
 });
+
+test("「東京都 東京」でも、補助の一覧の東京都が残る", () => {
+  assert.equal(mergePlaces("東京都 東京", [])[0]?.label, "東京都");
+});
