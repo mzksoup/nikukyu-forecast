@@ -37,7 +37,11 @@ export async function getIpGeolocation(reason) {
         typeof location.lat === "number" &&
         typeof location.lon === "number"
       ) {
-        const label = await reverseGeocodeMunicipality(location.lat, location.lon);
+        // 地名に変換できなくても、取れた座標は使う
+        const label = await reverseGeocodeMunicipality(
+          location.lat,
+          location.lon,
+        ).catch(() => "");
         return {
           lat: location.lat,
           lon: location.lon,
