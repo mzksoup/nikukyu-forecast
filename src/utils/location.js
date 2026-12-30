@@ -12,7 +12,6 @@ const MUNICIPALITY_KEYS = [
 
 const PREFECTURE_KEYS = [
   "state",
-  "region",
   "province",
   "state_district",
   "prefecture",
