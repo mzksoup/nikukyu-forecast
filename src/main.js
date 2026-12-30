@@ -314,6 +314,9 @@ async function fetchPrediction(lat, lon) {
   if (iconBox)
     iconBox.className = "p-2.5 bg-emerald-50 text-emerald-600 rounded-xl";
 
+  // 新しいデータは今日が先頭。日付をまたいだ後でも同じ日付を選び続けるように、番号を数え直す
+  selectedDayOffset = Math.max(0, selectedDayOffset - getCurrentForecastDayOffset());
+  lastKnownCurrentOffset = 0;
   weatherForecastData = responseData;
   renderAllForecasts();
 }
