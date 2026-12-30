@@ -562,7 +562,7 @@
           >
             <span class="flex items-center gap-2">
               <i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i>
-              ご利用にあたっての免責事項
+              免責事項と、位置情報などの送り先
             </span>
             <i
               data-lucide="chevron-down"
@@ -590,6 +590,24 @@
               4.
               本ウェブサイトに掲載された情報や予測値に基づいて発生した生体の怪我、熱中症、火傷、その他のトラブルについて、制作者およびデータ提供元は一切の責任を負いかねますので予めご了承ください。
             </p>
+            <p class="font-bold text-slate-700 pt-2">位置情報などの送り先</p>
+            <ul class="list-disc pl-4 space-y-1">
+              <li>
+                現在地や選んだ地点の緯度・経度は、天気を調べるために
+                Open-Meteo へ送ります。現在地は、地名に変えるために
+                OpenStreetMap（Nominatim）にも送ります。
+              </li>
+              <li>
+                GPSが使えない時は、接続元（IPアドレス）からおおよその場所を調べるため、freeipapi.com
+                か ipapi.co に接続します。
+              </li>
+              <li>入力した地名は、検索のため Open-Meteo へ送ります。</li>
+              <li>
+                アクセス解析に Google アナリティクスを使っています（Cookie
+                を使います）。
+              </li>
+              <li>地名で選んだ地点は、この端末の中に保存します。</li>
+            </ul>
           </div>
         </div>
 
@@ -666,6 +684,15 @@
           >Open-Meteo API</a
         >
         (非営利目的フリープラン)
+      </p>
+      <p class="text-[10px] px-4">
+        現在地の地名:
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          class="underline hover:text-orange-500"
+          >© OpenStreetMap contributors</a
+        >
       </p>
     </footer>
 
