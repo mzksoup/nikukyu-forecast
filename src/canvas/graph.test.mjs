@@ -361,3 +361,22 @@ test("急上昇時もデータラベルはY軸目盛り欄と自身のマーカ�
     "データラベルが自身のマーカーと重ならないこと",
   );
 });
+
+// グラフ枠は y=40〜190。下端の下は時刻の文字の欄
+for (const temps of [[-4.1, -3.9], [-10.6, -9.0], [-29.0, -5.0]]) {
+  test(`氷点下(${temps[0]}℃)でも、点がグラフ枠の中に収まる`, async () => {
+    const ctx = await drawTemps(temps);
+    const markers = ctx.__arcs.filter((a) => a.radius === 5.5);
+    assert.equal(markers.length, temps.length);
+    for (const marker of markers) {
+      assert.ok(marker.y + marker.radius <= 190, `点の下端 ${marker.y + marker.radius} が枠の下端190を超えない`);
+    }
+  });
+}
+
+test("0℃以上だけの日は、縦軸が今までと同じ(-5〜60℃)", async () => {
+  const ctx = await drawTemps([0, 45]);
+  const tick = ctx.__textBoxes.find((b) => b.text === "20℃");
+  const expectedY = 190 - (25 / 65) * 150;
+  assert.equal(tick.bottom, expectedY - 4 + 3);
+});

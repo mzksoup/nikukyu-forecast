@@ -91,7 +91,9 @@ export async function drawCanvasGraph({
   const paddingLeft = graphPaddingLeft;
   const graphHeight = 150;
   const startY = 40;
-  const minTemp = -5;
+  // 氷点下の日は、点と下の時刻の文字が重ならないように下限を下げる(0℃以上の日は-5℃のまま)
+  const lowest = Math.min(...dataPoints.map((dp) => dp.surfaceTemp));
+  const minTemp = Math.min(-5, Math.floor(lowest) - 5);
   const maxTemp = 60;
   const tempRange = maxTemp - minTemp;
 
