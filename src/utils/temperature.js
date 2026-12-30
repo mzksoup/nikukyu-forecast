@@ -43,7 +43,11 @@ export function calculateVerifiedSurfaceTemperature(Ta, Rs, U, P = 0) {
   const precipitationDampening = Math.min(precipitation / 20, 1);
   const dampedTempRise = tempRise * (1 - precipitationDampening);
 
-  return tempAir + dampedTempRise;
+  // 7. 寒い時の下限: 冬の実測では、日差しがない時の路面は気温とほぼ同じか少し高い。
+  // 上の式は地中にたまった熱を持たず冷えすぎるので、気温(最大10℃)を下回らせない。
+  // shortcut: 検証は米国の2026年1〜2月の車道の実測のみ。春と秋の夜は10.0℃が並ぶことがあるので、
+  // 2027年4月より前に、春・夏の実測と比べて10℃の上限を見直す
+  return Math.max(tempAir + dampedTempRise, Math.min(tempAir, 10));
 }
 
 // 画面の表示(toFixed(1))と同じ小数1桁の値。判定にも使い、表示と判定を食い違わせない

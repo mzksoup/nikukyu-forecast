@@ -59,3 +59,23 @@ test("roundForDisplayは、画面表示(toFixed(1))と同じ値を数で返す",
   assert.equal(roundForDisplay(25.04), 25);
   assert.equal(roundForDisplay(25.06), 25.1);
 });
+
+// 冬の夜の実測では路面は気温とほぼ同じか少し高いのに、下限がないと気温より4〜7℃低く出る
+for (const [air, rad, wind] of [[0, 0, 1], [-5, 0, 1], [3, 50, 1]]) {
+  test(`寒い時(気温${air}℃・日射${rad})は、路面温度が気温を下回らない`, () => {
+    assert.equal(calculateVerifiedSurfaceTemperature(air, rad, wind), air);
+  });
+}
+
+test("下限は10℃まで。気温10℃を超えても段差ができない", () => {
+  assert.equal(calculateVerifiedSurfaceTemperature(10, 0, 0), 10);
+  assert.equal(calculateVerifiedSurfaceTemperature(15, 0, 0), 10);
+});
+
+// 期待値は下限を足す前の出力。夏と日差しが強い時間は変えない
+test("夏の夜と、日差しが強い時間の値は変わらない", () => {
+  const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+  close(calculateVerifiedSurfaceTemperature(25, 0, 1), 18.10344827586207);
+  close(calculateVerifiedSurfaceTemperature(3, 500, 2), 13.733695652173914);
+  close(calculateVerifiedSurfaceTemperature(30, 800, 2), 50.434782608695656);
+});
