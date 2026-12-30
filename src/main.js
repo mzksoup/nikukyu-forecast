@@ -1,9 +1,15 @@
 import {
   CANVAS_HEIGHT,
+  FORECAST_DAYS,
   GRAPH_PADDING_LEFT,
   HOUR_STEP_WIDTH,
 } from "./constants.js";
-import { getJstDateParts, getJstHour } from "./utils/date.js";
+import {
+  getDayTabLabel,
+  getJstDateParts,
+  getJstHour,
+} from "./utils/date.js";
+import { getDayKind } from "./utils/holiday.js";
 import { getWeatherLabel } from "./utils/weather.js";
 import {
   calculateVerifiedSurfaceTemperature,
@@ -22,7 +28,7 @@ import { validateForecast } from "./utils/forecast.js";
 
 // グローバルデータ保持
 let weatherForecastData = null;
-let selectedDayOffset = 0; // 0: 今日, 1: 明日, 2: 明後日
+let selectedDayOffset = 0; // 予報データの先頭の日から数えた日数
 
 // グラフ描画・スクロール用システム（DOMContentLoadedで安全に初期化）
 let canvas, ctx, scrollArea, outerContainer;
@@ -89,20 +95,20 @@ function startDaySyncTimer() {
     if (currentOffset === lastKnownCurrentOffset) return;
     lastKnownCurrentOffset = currentOffset;
 
-    if (selectedDayOffset <= currentOffset) {
-      selectedDayOffset = currentOffset;
-      renderActiveDayTimelineAndGraph();
-    }
+    // 先の日を見ていても、タブの呼び名(今日・明日)がずれるので描き直す
+    renderActiveDayTimelineAndGraph();
   }, 10000);
 }
 
 function setupEventListeners() {
-  // 日付タブ
-  for (let i = 0; i < 3; i++) {
-    const tab = document.getElementById(`day-tab-${i}`);
-    if (tab) {
-      tab.addEventListener("click", () => changeActiveDay(i));
-    }
+  // 日付タブ(作るのは一度だけ。押すたびに作り直すと、キーボードのフォーカスが消える)
+  const dayTabs = document.getElementById("day-tabs");
+  for (let i = 0; dayTabs && i < FORECAST_DAYS; i++) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.id = `day-tab-${i}`;
+    tab.addEventListener("click", () => changeActiveDay(i));
+    dayTabs.appendChild(tab);
   }
 
   // GPS取得・デモデータ
@@ -308,6 +314,9 @@ async function fetchPrediction(lat, lon) {
   if (iconBox)
     iconBox.className = "p-2.5 bg-emerald-50 text-emerald-600 rounded-xl";
 
+  // 新しいデータは今日が先頭。日付をまたいだ後でも同じ日付を選び続けるように、番号を数え直す
+  selectedDayOffset = Math.max(0, selectedDayOffset - getCurrentForecastDayOffset());
+  lastKnownCurrentOffset = 0;
   weatherForecastData = responseData;
   renderAllForecasts();
 }
@@ -327,7 +336,7 @@ function renderAllForecasts() {
   const resultCard = document.getElementById("result-card");
   renderResultCard(resultCard, current, currentSurface, meta);
 
-  // --- 2. 3日間お散歩タイムラインの更新 ---
+  // --- 2. お散歩タイムラインの更新 ---
   const timelineSection = document.getElementById("timeline-section");
   if (timelineSection) timelineSection.classList.remove("hidden");
 
@@ -367,21 +376,36 @@ function getMinScroll() {
 }
 
 function updateDayTabUI() {
-  const daysText = ["本日", "明日", "明後日"];
+  const currentOffset = getCurrentForecastDayOffset();
   const indicator = document.getElementById("graph-date-indicator");
-  if (indicator)
-    indicator.innerText = daysText[selectedDayOffset] || "本日";
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < FORECAST_DAYS; i++) {
     const tab = document.getElementById(`day-tab-${i}`);
     if (!tab) continue;
 
-    if (i === selectedDayOffset) {
-      tab.className =
-        "day-tab px-3 py-1.5 rounded-lg transition-custom bg-white text-slate-800 shadow-sm";
-    } else {
-      tab.className =
-        "day-tab px-3 py-1.5 rounded-lg transition-custom text-slate-400 hover:text-slate-700";
+    const dateKey = weatherForecastData?.hourly?.time?.[i * 24]?.slice(0, 10);
+    const diff = i - currentOffset;
+    const selected = i === selectedDayOffset;
+    // 過ぎた日は、押しても今日に戻るだけなので隠す
+    const visibility = diff < 0 || !dateKey ? "hidden" : "flex";
+    const kind = dateKey ? getDayKind(dateKey) : "weekday";
+    // 土曜は青、日曜と祝日は赤
+    const textColor =
+      { saturday: "text-blue-700", holiday: "text-red-700" }[kind] ??
+      (selected ? "text-slate-800" : "text-slate-600 hover:text-slate-800");
+    const background = selected ? "bg-white shadow-sm" : "";
+    tab.className = `day-tab ${visibility} flex-1 min-h-11 flex-col items-center justify-center rounded-lg whitespace-nowrap transition-custom ${background} ${textColor}`;
+    tab.setAttribute("aria-pressed", String(selected));
+    if (!dateKey) continue;
+
+    const { name, date } = getDayTabLabel(dateKey, diff);
+    // 色が見えない人にも伝わるように、読み上げ用の文字を添える
+    const spoken = { saturday: "土曜日", holiday: "休日" }[kind] ?? "";
+    tab.innerHTML = `<span>${name}</span><span class="text-[10px] font-medium">${date}</span><span class="sr-only">${spoken}</span>`;
+
+    // 先の日ほど予報は外れやすいので、3日より先は目安と分かるようにする
+    if (selected && indicator) {
+      indicator.innerText = `${date} ${name}${diff >= 3 ? "（目安）" : ""}`;
     }
   }
 }

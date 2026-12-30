@@ -5,6 +5,9 @@
   // base_path は Wrangler 4.148.0 以上。ファイルは直下のまま /nikukyu/ で配信される
   "assets": { "directory": "./", "base_path": "/nikukyu" },
   "routes": [{ "pattern": "addor.jp/nikukyu*", "zone_name": "addor.jp" }],
+  // ブランチごとの確認用URL（workers.dev）を出す。URLを知っている人は誰でも開ける
+  // 表示されるURLの末尾に /nikukyu/ を付けて開く（base_path のため、付けないと404）
+  "preview_urls": true,
   // 本番以外のブランチで走る `wrangler preview` に必須（空でよい）
   "previews": {}
 }

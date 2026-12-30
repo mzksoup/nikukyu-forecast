@@ -9,3 +9,6 @@ export const GRAPH_PADDING_LEFT = 44;
 export const SURFACE_TEMP_SAFE_MAX = 25;
 export const SURFACE_TEMP_CAUTION_MAX = 35;
 export const SURFACE_TEMP_DANGER_MAX = 45;
+
+// 予報を表示する日数(今日を含む)
+export const FORECAST_DAYS = 7;

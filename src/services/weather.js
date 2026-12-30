@@ -1,7 +1,8 @@
+import { FORECAST_DAYS } from "../constants.js";
 import { fetchJsonWithTimeout } from "../utils/network.js";
 
 export async function fetchWeatherForecast(lat, lon) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,shortwave_radiation,wind_speed_10m,relative_humidity_2m,precipitation,weather_code&hourly=temperature_2m,shortwave_radiation,wind_speed_10m,precipitation,weather_code&timezone=Asia%2FTokyo&forecast_days=3`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,shortwave_radiation,wind_speed_10m,relative_humidity_2m,precipitation,weather_code&hourly=temperature_2m,shortwave_radiation,wind_speed_10m,precipitation,weather_code&timezone=Asia%2FTokyo&forecast_days=${FORECAST_DAYS}`;
 
   let lastError = null;
   let retryDelay = 1000;
