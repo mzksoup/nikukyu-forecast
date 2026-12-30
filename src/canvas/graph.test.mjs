@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GRAPH_PADDING_LEFT } from "../constants.js";
 
+let iconsHang = false; // trueの間は、絵の読み込みが成功も失敗もしない
+
 global.Image = class {
   set src(_v) {
+    if (iconsHang) return;
     queueMicrotask(() => this.onerror?.());
   }
 };
@@ -425,4 +428,28 @@ test("目盛りの文字は折れ線の後に描く(境目で線が文字を横�
   const line = ctx.__strokes.findIndex((s) => s.lineWidth === 3);
   const ticks = ctx.__textBoxes.filter((b) => b.text.endsWith("℃"));
   assert.ok(ticks.every((tick) => tick.strokesBefore > line));
+});
+
+test("絵の読み込みが終わらなくても、3秒後にはグラフを描く", { timeout: 2000 }, async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  iconsHang = true;
+  t.after(() => (iconsHang = false));
+  const ctx = makeCtx();
+  const dataPoints = [
+    { hour: 0, surfaceTemp: 19.3, weathercode: 3, precipitation: 0, meta: { chartColor: "#000" } },
+    { hour: 1, surfaceTemp: 19.5, weathercode: 3, precipitation: 0, meta: { chartColor: "#000" } },
+  ];
+
+  const drawing = drawCanvasGraph({
+    ctx,
+    dataPoints,
+    maxScrollWidth: 200,
+    canvasHeight: 260,
+    hourStepWidth: 70,
+    graphPaddingLeft: GRAPH_PADDING_LEFT,
+  });
+  t.mock.timers.tick(3000);
+  await drawing;
+
+  assert.equal(getTemperaturePolyline(ctx).length, 2);
 });
