@@ -70,7 +70,7 @@
             "name": "GPSを許可しないと使えませんか？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "GPSの許可がない場合やGPSが使えない環境でも、IPアドレスベースの位置推定に自動的に切り替わり、予測を表示します。"
+              "text": "GPSの許可がない場合やGPSが使えない環境でも、IPアドレスベースの位置推定に自動的に切り替わり、予測を表示します。「地名で探す」から市区町村や地名を選ぶこともできます。"
             }
           },
           {
@@ -194,6 +194,7 @@
             </div>
             <div>
               <span
+                id="location-label"
                 class="text-[10px] font-bold text-slate-400 block tracking-wider"
                 >現在地</span
               >
@@ -202,13 +203,48 @@
               >
             </div>
           </div>
-          <button
-            id="gps-load-button"
-            class="w-full sm:w-auto bg-gradient-to-r from-slate-900 to-slate-800 hover:from-black hover:to-slate-900 text-white font-bold text-sm px-6 py-3.5 rounded-2xl shadow-md active:scale-[0.98] transition-custom flex items-center justify-center space-x-2"
-          >
-            <i data-lucide="navigation" class="w-4 h-4"></i>
-            <span>GPS現在地から天気を読み込む</span>
-          </button>
+          <div class="grid grid-cols-2 gap-2 sm:w-80 sm:shrink-0">
+            <button id="gps-load-button" type="button" class="w-full min-h-12 flex items-center justify-center gap-1 text-base font-bold whitespace-nowrap rounded-2xl border border-slate-300 bg-white text-slate-800 hover:border-slate-400 active:scale-[0.98] transition-custom">
+              <i data-lucide="navigation" class="w-4 h-4 shrink-0 max-[359px]:hidden"></i>
+              <span>現在地で探す</span>
+            </button>
+            <button
+              id="place-toggle-button"
+              type="button"
+              aria-expanded="false"
+              aria-controls="place-search"
+              class="w-full min-h-12 flex items-center justify-center gap-1 text-base font-bold whitespace-nowrap rounded-2xl border border-slate-300 bg-white text-slate-800 hover:border-slate-400 active:scale-[0.98] transition-custom aria-expanded:bg-slate-100"
+            >
+              <i data-lucide="search" class="w-4 h-4 shrink-0 max-[359px]:hidden"></i>
+              <span>地名で探す</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 地名検索(中の候補は src/render/place-search.js が作る) -->
+        <div id="place-search" class="hidden space-y-3 border-t border-slate-100 pt-4">
+          <form id="place-form" role="search" class="flex gap-2">
+            <!-- select-text: body の select-none があると、Safariで入力できないことがある -->
+            <input
+              id="place-input"
+              type="search"
+              aria-label="地名"
+              placeholder="市区町村・地名"
+              autocomplete="off"
+              enterkeyhint="search"
+              class="flex-1 min-w-0 min-h-12 px-4 text-base rounded-2xl border border-slate-300 bg-white select-text"
+            />
+            <button
+              type="submit"
+              class="shrink-0 min-h-12 px-5 rounded-2xl bg-slate-900 text-white font-bold text-base flex items-center gap-2"
+            >
+              <i data-lucide="search" class="w-4 h-4"></i>
+              検索
+            </button>
+          </form>
+          <p id="place-message" role="status" class="text-base text-slate-600 px-1 empty:!mt-0"></p>
+          <ul id="place-results" class="hidden border border-slate-200 rounded-2xl overflow-hidden"></ul>
+          <p class="text-sm text-slate-500 px-1">入力した地名は、検索のため Open-Meteo に送ります。</p>
         </div>
 
         <!-- ローディングインジケータ -->
@@ -272,7 +308,7 @@
               アスファルト路面の状態を解析中...
             </h2>
             <p class="text-xs text-slate-400 max-w-sm">
-              上のボタンをタップして位置情報を送信すると、現在のアスファルト予測温度および7日分の予報グラフを表示します。
+              上のボタンで現在地か地名を選ぶと、現在のアスファルト予測温度および7日分の予報グラフを表示します。
             </p>
           </div>
         </div>
@@ -599,7 +635,7 @@
               </p>
               <p>
                 A.
-                GPSの許可がない場合やGPSが使えない環境でも、IPアドレスベースの位置推定に自動的に切り替わり、予測を表示します。
+                GPSの許可がない場合やGPSが使えない環境でも、IPアドレスベースの位置推定に自動的に切り替わり、予測を表示します。「地名で探す」から市区町村や地名を選ぶこともできます。
               </p>
             </div>
             <div>
