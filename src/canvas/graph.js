@@ -90,10 +90,12 @@ export async function drawCanvasGraph({
   const paddingLeft = graphPaddingLeft;
   const graphHeight = 150;
   const startY = 40;
+  const temps = dataPoints.map((dp) => dp.surfaceTemp);
   // 氷点下の日は、点と下の時刻の文字が重ならないように下限を下げる(0℃以上の日は-5℃のまま)
-  const lowest = Math.min(...dataPoints.map((dp) => dp.surfaceTemp));
-  const minTemp = Math.min(-5, Math.floor(lowest) - 5);
-  const maxTemp = 60;
+  const minTemp = Math.min(-5, Math.floor(Math.min(...temps)) - 5);
+  // 上限は表示する予報の最高値に合わせる(冬は線が寝ないように、夏は点がはみ出さないように)。
+  // 25℃の「注意」の線が見えるように、30℃より下げない
+  const maxTemp = Math.max(30, Math.ceil((Math.max(...temps) + 5) / 10) * 10);
   const tempRange = maxTemp - minTemp;
 
   const getCanvasY = (temp) => {
@@ -135,7 +137,7 @@ export async function drawCanvasGraph({
   ctx.strokeStyle = "rgba(226, 232, 240, 0.8)";
   ctx.lineWidth = 1;
   ctx.font = "bold 9px sans-serif";
-  const ticks = [0, 10, 20, 30, 40, 50, 60];
+  const ticks = Array.from({ length: maxTemp / 10 + 1 }, (_, i) => i * 10);
   // 目盛りの文字は、各日の左端に描く(タブで先の日に移っても読めるように)
   const tickLeft = 14; // 日の境目の縦線(左端から9px)より右
   const dayWidth = 24 * hourStepWidth;
@@ -263,7 +265,7 @@ export async function drawCanvasGraph({
 
     // ラベルは基本マーカーの真上に置く。ただし路面温度が急変する時間帯では
     // 隣接する折れ線がラベルを横切るため、交差しない候補位置を順に探す。
-    // 左端は常に目盛りラベル欄(0℃〜60℃)の右外へ clamp する。
+    // 左端は常に目盛りラベル欄の右外へ clamp する。
     const labelGap = 4;
     const minLeft = Math.floor(i / 24) * dayWidth + tickColumnRight + labelGap;
     const aboveBaseline = y - 10;
