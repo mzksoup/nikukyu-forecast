@@ -44,5 +44,6 @@ test("左端に見えている時間帯の番号を、範囲内で返す", () =>
   assert.equal(leftColumnIndex(30, 70, 168), 0); // 左端を引っ張っている時
   assert.equal(leftColumnIndex(-24 * 70, 70, 168), 24); // 翌日の0時
   assert.equal(leftColumnIndex(-23 * 70, 70, 168), 23);
+  assert.equal(leftColumnIndex(-24 * 70 + 35, 70, 168), 23); // 0時の列に届くまでは今日(ドラッグ中)
   assert.equal(leftColumnIndex(-99999, 70, 168), 167);
 });

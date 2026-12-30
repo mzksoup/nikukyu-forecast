@@ -50,5 +50,5 @@ export function keyboardScrollTarget(key, offset, minScroll, hourStepWidth) {
  * @param {number} count 時間帯の総数
  */
 export function leftColumnIndex(offset, hourStepWidth, count) {
-  return Math.min(count - 1, Math.max(0, Math.round(-offset / hourStepWidth)));
+  return Math.min(count - 1, Math.max(0, Math.floor(-offset / hourStepWidth)));
 }
