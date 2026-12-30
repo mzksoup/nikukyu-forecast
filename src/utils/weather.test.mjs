@@ -18,3 +18,7 @@ test("夜の曇りアイコンにも日本語ラベルがつく", () => {
   assert.equal(meteoconsName, "overcast-night");
   assert.notEqual(label, "");
 });
+
+test("夜の雷雨も「雷雨」と出る", () => {
+  assert.equal(getWeatherLabel(5, 95, 22).label, "雷雨");
+});

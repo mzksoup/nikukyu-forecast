@@ -68,8 +68,9 @@ export function getWeatherLabel(mm, code, hour = 12) {
   const precipitation = normalizeNumber(mm);
   const iconName = getWeatherIcon(code, precipitation ?? 0, hour);
 
-  // If WMO code maps to a specific icon (e.g. snow/thunder), prefer that label.
-  if (iconName === "snow" || iconName === "thunderstorms-day-rain") {
+  // 雪と雷は天気コードで決める(絵の名前は夜になると変わるので、判定に使わない)
+  const wmo = normalizeNumber(code);
+  if (SNOW_CODES.includes(wmo) || STORM_CODES.includes(wmo)) {
     return { label: getWeatherLabelFromIcon(iconName), meteoconsName: iconName };
   }
 
