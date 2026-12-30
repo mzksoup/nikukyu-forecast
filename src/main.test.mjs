@@ -12,6 +12,7 @@ const label = (offset) => getDayTabLabel(dateKey(offset), offset).date;
 
 let stale = true; // trueの間は、昨日から始まる予報を返す
 let coldNow = false; // trueの間は、currentだけ氷点下にする
+let snowTomorrow = false; // trueの間は、時間別が1℃で、明日の0時だけ雪
 
 function fakeForecast() {
   const first = stale ? -1 : 0;
@@ -32,10 +33,11 @@ function fakeForecast() {
     },
     hourly: {
       time,
-      temperature_2m: fill(10),
+      temperature_2m: fill(snowTomorrow ? 1 : 10),
+      dew_point_2m: fill(-10),
       shortwave_radiation: fill(100),
       wind_speed_10m: fill(2),
-      precipitation: fill(0),
+      precipitation: time.map((_, i) => (snowTomorrow && i === 24 ? 0.1 : 0)),
       weather_code: fill(0),
     },
   };
@@ -130,4 +132,15 @@ test("上部カードと「現在」の欄は同じ判定になる", async () =>
   const cells = byId("graph-hourly-details").children.at(-1).children.map((c) => c.innerHTML);
   assert.equal(cells.filter((html) => html.includes(">冷え込み<")).length, 1, "氷点下は「現在」の欄だけ");
   assert.equal(cells.filter((html) => html.includes(">安全<")).length, 23);
+});
+
+test("時間別の欄にも、直近24時間の雨雪が伝わる", async () => {
+  stale = false;
+  coldNow = false;
+  snowTomorrow = true;
+  await reload();
+  const cellsOf = () => byId("graph-hourly-details").children.at(-1).children.map((c) => c.innerHTML);
+
+  byId("day-tab-1").click(); // 明日は0時の雪が24時間効く
+  assert.equal(cellsOf().filter((html) => html.includes(">凍結注意<")).length, 24);
 });
