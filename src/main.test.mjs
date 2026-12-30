@@ -12,6 +12,7 @@ const label = (offset) => getDayTabLabel(dateKey(offset), offset).date;
 
 let stale = true; // trueの間は、昨日から始まる予報を返す
 let coldNow = false; // trueの間は、currentだけ氷点下にする
+let broken = false; // trueの間は、中身の欠けた応答を返す(取得の失敗)
 let snowTomorrow = false; // trueの間は、時間別が1℃で、明日の0時だけ雪
 
 function fakeForecast() {
@@ -47,13 +48,20 @@ const elements = new Map();
 
 function fakeElement() {
   const listeners = {};
+  const classes = (el) => el.className.split(" ").filter(Boolean);
   const canvasContext = new Proxy(
     { measureText: () => ({ width: 10 }) },
     { get: (target, key) => target[key] ?? (() => {}) },
   );
-  return {
+  const element = {
     style: {},
-    classList: { add() {}, remove() {}, contains: () => false },
+    className: "",
+    // 本物と同じく、classNameを書き換えるとclassListにも反映される
+    classList: {
+      add: (name) => (element.className = [...new Set([...classes(element), name])].join(" ")),
+      remove: (name) => (element.className = classes(element).filter((c) => c !== name).join(" ")),
+      contains: (name) => classes(element).includes(name),
+    },
     clientWidth: 375,
     offsetWidth: 1700,
     addEventListener: (type, listener) => (listeners[type] = listener),
@@ -66,6 +74,7 @@ function fakeElement() {
     setAttribute() {},
     getContext: () => canvasContext,
   };
+  return element;
 }
 
 const byId = (id) => {
@@ -73,12 +82,13 @@ const byId = (id) => {
   return elements.get(id);
 };
 
-let boot;
+const docListeners = {};
 globalThis.document = {
   getElementById: byId,
   querySelector: byId,
   createElement: fakeElement,
-  addEventListener: (type, listener) => (boot = listener),
+  addEventListener: (type, listener) => (docListeners[type] = listener),
+  visibilityState: "visible",
 };
 globalThis.window = {
   addEventListener() {},
@@ -93,7 +103,15 @@ globalThis.Image = class {
     queueMicrotask(() => this.onerror());
   }
 };
-globalThis.fetch = async () => ({ ok: true, json: async () => fakeForecast() });
+const requests = [];
+globalThis.fetch = async (url) => {
+  requests.push(String(url));
+  return { ok: true, json: async () => (broken ? { current: {}, hourly: {} } : fakeForecast()) };
+};
+// 時計だけを進められるようにする(日付の表示には影響しない)
+let clockShift = 0;
+const realNow = Date.now;
+Date.now = () => realNow() + clockShift;
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const shownDate = () => byId("graph-date-indicator").innerText.split(" ")[0];
@@ -104,7 +122,7 @@ const reload = async () => {
 
 test("日付をまたいで天気を取り直しても、選んだ日付がずれない", async () => {
   await import("./main.js");
-  boot();
+  docListeners.DOMContentLoaded();
   await settle();
   assert.equal(shownDate(), label(0), "またいだ直後は今日");
 
@@ -143,4 +161,69 @@ test("時間別の欄にも、直近24時間の雨雪が伝わる", async () => 
 
   byId("day-tab-1").click(); // 明日は0時の雪が24時間効く
   assert.equal(cellsOf().filter((html) => html.includes(">凍結注意<")).length, 24);
+});
+
+const HOUR = 60 * 60 * 1000;
+const forecastRequests = () => requests.filter((url) => url.includes("api.open-meteo.com"));
+const comeBack = async (after, state = "visible") => {
+  clockShift += after;
+  document.visibilityState = state;
+  docListeners.visibilitychange?.();
+  await settle();
+};
+
+test("1時間以上たって画面に戻ると、直前の場所の天気を取り直す", async () => {
+  stale = false;
+  snowTomorrow = false;
+  window.isSecureContext = true;
+  const coords = { latitude: 43.06, longitude: 141.35 };
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { geolocation: { getCurrentPosition: (ok) => ok({ coords }) } },
+  });
+  byId("gps-load-button").click();
+  await settle();
+  await settle();
+  const before = forecastRequests().length;
+
+  await comeBack(HOUR - 1000);
+  assert.equal(forecastRequests().length, before, "1時間未満は取り直さない");
+  await comeBack(1000, "hidden");
+  assert.equal(forecastRequests().length, before, "画面が隠れた時は取り直さない");
+  await comeBack(0);
+  assert.equal(forecastRequests().length, before + 1);
+  assert.match(forecastRequests().at(-1), /latitude=43\.06&longitude=141\.35&/);
+  await comeBack(0);
+  assert.equal(forecastRequests().length, before + 1, "取り直した直後は取り直さない");
+});
+
+test("先の日を選んだまま日付をまたいで戻っても、同じ日付のまま", async () => {
+  stale = true;
+  await reload();
+  byId("day-tab-4").click();
+  stale = false;
+  const before = forecastRequests().length;
+
+  await comeBack(HOUR);
+
+  assert.equal(forecastRequests().length, before + 1);
+  assert.equal(shownDate(), label(3));
+});
+
+test("取り直しに失敗したら古い値を隠し、次に戻った時にすぐ取り直す", async () => {
+  stale = false;
+  await reload();
+  const hidden = (id) => byId(id).classList.contains("hidden");
+
+  broken = true;
+  await comeBack(HOUR);
+  assert.ok(hidden("result-card"), "古い値を「現在」として見せない");
+  assert.ok(hidden("timeline-section"), "時間別の「現在」の欄も見せない");
+  assert.ok(!hidden("error-card"));
+
+  broken = false;
+  await comeBack(0);
+  assert.ok(!hidden("result-card"));
+  assert.ok(!hidden("timeline-section"));
+  assert.ok(hidden("error-card"), "成功したらエラーは消す");
 });
