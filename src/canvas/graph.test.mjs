@@ -46,6 +46,7 @@ function makeCtx() {
     },
     fill() {},
     drawImage() {},
+    strokeText() {},
     measureText(text) {
       const w = text.length * (font.includes("bold") ? 6 : 5);
       return { width: w };
@@ -53,7 +54,7 @@ function makeCtx() {
     fillText(text, x, y) {
       const w = this.measureText(text).width;
       const left = this.textAlign === "center" ? x - w / 2 : x;
-      textBoxes.push({ text, left, right: left + w, top: y - 8, bottom: y + 3 });
+      textBoxes.push({ text, left, right: left + w, top: y - 8, bottom: y + 3, strokesBefore: strokes.length });
     },
     __textBoxes: textBoxes,
     __arcs: arcs,
@@ -98,8 +99,6 @@ test("深夜0時台のように気温がY軸目盛りに近くても目盛りラ
   await drawCanvasGraph({
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -126,8 +125,6 @@ test("0時(最初の点)のマーカー自体が目盛りラベル欄に食い�
   await drawCanvasGraph({
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -161,8 +158,6 @@ test("0時台の気温が目盛りの少し上(21.8度など)でも、下に逃�
   await drawCanvasGraph({
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -190,8 +185,6 @@ test("最初の点のデータラベルがマーカーの上に描画され、�
   await drawCanvasGraph({
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -232,8 +225,6 @@ test("最初の点のデータラベルがY軸目盛り欄の右外へclampさ�
   await drawCanvasGraph({
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -260,8 +251,6 @@ test("同じctxで2回描画しても(前回のtextAlignが残っても)目盛�
   const drawArgs = {
     ctx,
     dataPoints,
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -274,7 +263,7 @@ test("同じctxで2回描画しても(前回のtextAlignが残っても)目盛�
 
   const tickLabel = ctx.__textBoxes.find((b) => b.text === "20℃");
   const dataLabel = ctx.__textBoxes.find((b) => b.text === "19.3°");
-  assert.equal(tickLabel.left, 8, "2回目の描画でも目盛りラベルは左端起点のまま");
+  assert.equal(tickLabel.left, 14, "2回目の描画でも目盛りラベルは左端起点のまま");
   assert.ok(
     !boxesIntersect(tickLabel, dataLabel),
     "2回目の描画でも目盛りラベルとデータラベルの描画範囲が重ならないこと",
@@ -298,8 +287,6 @@ async function drawTemps(temps) {
   await drawCanvasGraph({
     ctx,
     dataPoints: makeSteepPoints(temps),
-    currentHourVal: 0,
-    highlightCurrent: false,
     maxScrollWidth: 1200,
     canvasHeight: 200,
     hourStepWidth: 70,
@@ -379,4 +366,48 @@ test("0℃以上だけの日は、縦軸が今までと同じ(-5〜60℃)", asyn
   const tick = ctx.__textBoxes.find((b) => b.text === "20℃");
   const expectedY = 190 - (25 / 65) * 150;
   assert.equal(tick.bottom, expectedY - 4 + 3);
+});
+
+// --- 数日分を切れ目なく描く ---
+const twoDays = () =>
+  Array.from({ length: 48 }, (_, i) => ({
+    hour: i % 24,
+    surfaceTemp: 10,
+    weathercode: 3,
+    precipitation: 0,
+    meta: { chartColor: "#000" },
+    isCurrent: i === 5,
+    dayLabel: i === 24 ? "1/1" : undefined,
+  }));
+
+async function drawTwoDays() {
+  const ctx = makeCtx();
+  await drawCanvasGraph({ ctx, dataPoints: twoDays(), maxScrollWidth: 3378, canvasHeight: 260, hourStepWidth: 70, graphPaddingLeft: GRAPH_PADDING_LEFT });
+  return ctx;
+}
+
+test("「現在」は1か所だけ(翌日の同じ時刻には出ない)", async () => {
+  const ctx = await drawTwoDays();
+  assert.equal(ctx.__textBoxes.filter((b) => b.text === "現在").length, 1);
+});
+
+test("各日の左端に目盛りを描き、翌日の始まりに日付を出す", async () => {
+  const ctx = await drawTwoDays();
+  const ticks = ctx.__textBoxes.filter((b) => b.text === "20℃").map((b) => b.left);
+  assert.deepEqual(ticks, [14, 14 + 24 * 70]);
+  const date = ctx.__textBoxes.find((b) => b.text === "1/1");
+  assert.ok(date.left >= 24 * 70 && date.left < 24 * 70 + 70);
+});
+
+test("日の境目の縦線は、23時と0時の中間に引く", async () => {
+  const ctx = await drawTwoDays();
+  const divider = ctx.__strokes.find((s) => s.points[0]?.y === 0 && s.points[1]?.y === 260);
+  assert.equal(divider.points[0].x, GRAPH_PADDING_LEFT + 23.5 * 70);
+});
+
+test("目盛りの文字は折れ線の後に描く(境目で線が文字を横切らない)", async () => {
+  const ctx = await drawTwoDays();
+  const line = ctx.__strokes.findIndex((s) => s.lineWidth === 3);
+  const ticks = ctx.__textBoxes.filter((b) => b.text.endsWith("℃"));
+  assert.ok(ticks.every((tick) => tick.strokesBefore > line));
 });

@@ -24,6 +24,7 @@ export function renderHourlyGraphDetails(container, timelineDisplayPoints) {
     card.innerHTML = `
       <div class="space-y-1.5 text-center ${isCurrent ? "text-orange-700" : ""}">
         <div class="flex items-center justify-center gap-1.5">
+          <span class="sr-only">${dp.date} ${dp.hour}時</span>
           <span class="w-2 h-2 rounded-full ${dp.meta.indicator} shrink-0"></span>
           <span class="text-[9px] font-bold leading-tight text-slate-700">${dp.meta.shortLabel}</span>
         </div>

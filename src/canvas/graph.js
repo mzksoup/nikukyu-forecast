@@ -70,8 +70,6 @@ function segmentIntersectsRect(x1, y1, x2, y2, rect) {
 export async function drawCanvasGraph({
   ctx,
   dataPoints,
-  currentHourVal,
-  highlightCurrent = false,
   maxScrollWidth,
   canvasHeight,
   hourStepWidth,
@@ -137,19 +135,20 @@ export async function drawCanvasGraph({
   ctx.strokeStyle = "rgba(226, 232, 240, 0.8)";
   ctx.lineWidth = 1;
   ctx.font = "bold 9px sans-serif";
-  ctx.textAlign = "left";
-  const tickLabelBoxes = [0, 10, 20, 30, 40, 50, 60].map((t) => {
+  const ticks = [0, 10, 20, 30, 40, 50, 60];
+  // 目盛りの文字は、各日の左端に描く(タブで先の日に移っても読めるように)
+  const tickLeft = 14; // 日の境目の縦線(左端から9px)より右
+  const dayWidth = 24 * hourStepWidth;
+  const dayCount = Math.ceil(dataPoints.length / 24);
+  let tickColumnRight = 0; // 日の左端から、目盛りの文字の右端まで
+  ticks.forEach((t) => {
     const y = getCanvasY(t);
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(maxScrollWidth, y);
     ctx.stroke();
 
-    const text = `${t}℃`;
-    const width = ctx.measureText(text).width;
-    ctx.fillStyle = "rgba(100, 116, 139, 0.7)";
-    ctx.fillText(text, 8, y - 4);
-    return { left: 8, right: 8 + width, top: y - 4 - 8, bottom: y - 4 + 3 };
+    tickColumnRight = Math.max(tickColumnRight, tickLeft + ctx.measureText(`${t}℃`).width);
   });
 
   for (let i = 0; i < dataPoints.length; i++) {
@@ -163,7 +162,7 @@ export async function drawCanvasGraph({
     ctx.lineTo(x, startY + graphHeight);
     ctx.stroke();
 
-    if (highlightCurrent && dp.hour === currentHourVal) {
+    if (dp.isCurrent) {
       ctx.fillStyle = "rgba(249, 115, 22, 0.08)";
       ctx.fillRect(x - hourStepWidth / 2, 0, hourStepWidth, canvasHeight);
     }
@@ -188,10 +187,24 @@ export async function drawCanvasGraph({
       ctx.fillText(dp.weatherLabel, x, hourLabelY + 38);
     }
 
-    if (highlightCurrent && dp.hour === currentHourVal) {
+    if (dp.isCurrent) {
       ctx.fillStyle = "rgba(249, 115, 22, 1)";
       ctx.font = "bold 8px sans-serif";
       ctx.fillText("現在", x, startY - 22);
+    }
+
+    // 日の境目。23時と0時の中間に引く
+    if (dp.dayLabel) {
+      const dayLeft = x - hourStepWidth / 2;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.9)";
+      ctx.beginPath();
+      ctx.moveTo(dayLeft, 0);
+      ctx.lineTo(dayLeft, canvasHeight);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(51, 65, 85, 1)";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(dp.dayLabel, dayLeft + 7, 12);
     }
   }
 
@@ -212,7 +225,20 @@ export async function drawCanvasGraph({
   }
   ctx.stroke();
 
-  const tickColumnRight = Math.max(...tickLabelBoxes.map((tick) => tick.right));
+  // 目盛りの文字は折れ線の後に描く。日の境目では線が文字の裏を通るので、白で縁取る
+  ctx.font = "bold 9px sans-serif";
+  ctx.textAlign = "left";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "rgba(248, 250, 252, 0.95)";
+  ctx.fillStyle = "rgba(100, 116, 139, 1)";
+  for (const t of ticks) {
+    for (let day = 0; day < dayCount; day++) {
+      const left = day * dayWidth + tickLeft;
+      ctx.strokeText(`${t}℃`, left, getCanvasY(t) - 4);
+      ctx.fillText(`${t}℃`, left, getCanvasY(t) - 4);
+    }
+  }
 
   for (let i = 0; i < dataPoints.length; i++) {
     if (shouldAbort()) return;
@@ -239,7 +265,7 @@ export async function drawCanvasGraph({
     // 隣接する折れ線がラベルを横切るため、交差しない候補位置を順に探す。
     // 左端は常に目盛りラベル欄(0℃〜60℃)の右外へ clamp する。
     const labelGap = 4;
-    const minLeft = tickColumnRight + labelGap;
+    const minLeft = Math.floor(i / 24) * dayWidth + tickColumnRight + labelGap;
     const aboveBaseline = y - 10;
     const belowBaseline = y + 18;
 

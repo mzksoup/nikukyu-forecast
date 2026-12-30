@@ -43,3 +43,12 @@ export function keyboardScrollTarget(key, offset, minScroll, hourStepWidth) {
   if (key === "ArrowLeft") return snapScrollOffset(offset + hourStepWidth, minScroll, hourStepWidth);
   return null;
 }
+
+/**
+ * グラフの左端に見えている時間帯が、左から何番目か
+ * @param {number} offset 現在のスクロールオフセット(0以下)
+ * @param {number} count 時間帯の総数
+ */
+export function leftColumnIndex(offset, hourStepWidth, count) {
+  return Math.min(count - 1, Math.max(0, Math.floor(-offset / hourStepWidth)));
+}
