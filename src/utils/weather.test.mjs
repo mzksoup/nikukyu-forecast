@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getWeatherIcon, getWeatherLabel } from "./weather.js";
 
+test("天気コードが欠けた時は「晴れ」にしない", () => {
+  assert.equal(getWeatherIcon(null, 0, 12), "overcast-day");
+  assert.equal(getWeatherLabel(0, null, 12).label, "曇り");
+});
+
 test("WMOコード1(晴れ時々曇り)は夜間(20時)には夜用アイコンになる", () => {
   const icon = getWeatherIcon(1, 0, 20);
   assert.notEqual(icon, "overcast-day");
