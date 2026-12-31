@@ -91,6 +91,7 @@ const byId = (id) => {
 };
 
 const docListeners = {};
+let tick; // 10秒ごとの見張り。テストから手で動かす
 globalThis.document = {
   getElementById: byId,
   querySelector: byId,
@@ -100,7 +101,7 @@ globalThis.document = {
 };
 globalThis.window = {
   addEventListener() {},
-  setInterval: () => 1,
+  setInterval: (fn) => ((tick = fn), 1),
   setTimeout,
   clearTimeout,
   matchMedia: () => ({ matches: true }),
@@ -325,4 +326,42 @@ test("時刻が進んでから「今日」を押しても、「現在」の欄�
   } finally {
     globalThis.Date = RealDate;
   }
+});
+
+const watch = async (after, state = "visible") => {
+  clockShift += after;
+  document.visibilityState = state;
+  tick();
+  await settle();
+};
+
+test("画面を開いたままでも、1時間たつと取り直す", async () => {
+  stale = false;
+  await reload();
+  const before = forecastRequests().length;
+
+  await watch(HOUR - 1000);
+  assert.equal(forecastRequests().length, before, "1時間未満は取り直さない");
+  await watch(1000, "hidden");
+  assert.equal(forecastRequests().length, before, "画面が隠れている間は取り直さない");
+  await watch(0);
+  assert.equal(forecastRequests().length, before + 1);
+  await watch(0);
+  assert.equal(forecastRequests().length, before + 1, "取り直した直後は取り直さない");
+});
+
+test("取り直しに失敗した後は、開いたままでは繰り返さない", async () => {
+  stale = false;
+  await reload();
+  const before = forecastRequests().length;
+
+  broken = true;
+  await watch(HOUR);
+  await watch(10_000);
+  await watch(10_000);
+  assert.equal(forecastRequests().length, before + 1, "電波がない間、10秒ごとに取りに行かない");
+
+  broken = false;
+  await comeBack(0);
+  assert.equal(forecastRequests().length, before + 2, "画面に戻った時はすぐ取り直す");
 });

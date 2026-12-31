@@ -94,10 +94,20 @@ function getCurrentForecastDayOffset() {
   );
 }
 
+// 古い天気を「現在」として出さないように、同じ場所で取り直す
+function refetchIfStale() {
+  if (document.visibilityState !== "visible" || !lastRequest) return;
+  if (Date.now() - lastRequest.at < REFETCH_AFTER_MS) return;
+  fetchPrediction(lastRequest.lat, lastRequest.lon);
+}
+
 function startDaySyncTimer() {
   if (daySyncTimer) return;
 
   daySyncTimer = window.setInterval(() => {
+    // 画面を点けたままだと visibilitychange が来ないので、ここでも見る。
+    // 失敗した後(at=0)は繰り返さず、画面に戻るか操作されるのを待つ
+    if (lastRequest?.at) refetchIfStale();
     if (!weatherForecastData) return;
 
     const currentOffset = getCurrentForecastDayOffset();
@@ -137,12 +147,7 @@ function setupEventListeners() {
     showPlace(place);
   });
 
-  // 開いたままのページが古い天気を「現在」として出さないように、戻ってきた時に同じ場所で取り直す
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible" || !lastRequest) return;
-    if (Date.now() - lastRequest.at < REFETCH_AFTER_MS) return;
-    fetchPrediction(lastRequest.lat, lastRequest.lon);
-  });
+  document.addEventListener("visibilitychange", refetchIfStale);
 
   // アコーディオン
   ["acc-logic", "acc-safety", "acc-disclaimer", "acc-faq"].forEach((id) => {
