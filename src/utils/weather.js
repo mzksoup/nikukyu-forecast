@@ -30,6 +30,7 @@ const DRIZZLE_CODES = [51, 53, 55, 56, 57];
 const RAIN_CODES = [61, 63, 65, 66, 67, 80, 81, 82];
 
 function normalizeNumber(value) {
+  if (value == null) return null; // Number(null) は 0(快晴のコード)になる
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
