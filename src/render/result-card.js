@@ -18,7 +18,7 @@ export function renderResultCard(resultCard, current, currentSurface, meta) {
     ? "bg-black/10 text-slate-900"
     : "bg-white/15 text-white";
   const iconContrastClass = isAttention ? "text-slate-900" : "text-orange-500";
-  const weatherCode = current.weather_code ?? current.weathercode;
+  const weatherCode = current.weather_code;
   const weatherIconName = getWeatherIcon(
     weatherCode,
     current.precipitation,
