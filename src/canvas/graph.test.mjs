@@ -366,6 +366,12 @@ for (const temps of [[-4.1, -3.9], [-10.6, -9.0], [-29.0, -5.0]]) {
   });
 }
 
+test("氷点下の日は、下の端まで10℃刻みの目盛りを描く", async () => {
+  const ctx = await drawTemps([-16, 3]); // 下限は-21℃
+  const ticks = [...new Set(ctx.__textBoxes.filter((b) => b.text.endsWith("℃")).map((b) => b.text))];
+  assert.deepEqual(ticks, ["-20℃", "-10℃", "0℃", "10℃", "20℃", "30℃"]);
+});
+
 test("0℃以上だけの日は、縦軸の下限が-5℃のまま", async () => {
   const ctx = await drawTemps([0, 45]); // 上限は50℃
   const tick = ctx.__textBoxes.find((b) => b.text === "20℃");

@@ -148,7 +148,12 @@ export async function drawCanvasGraph({
   ctx.strokeStyle = "rgba(226, 232, 240, 0.8)";
   ctx.lineWidth = 1;
   ctx.font = "bold 9px sans-serif";
-  const ticks = Array.from({ length: maxTemp / 10 + 1 }, (_, i) => i * 10);
+  // 氷点下の日は、下の端まで(-10℃、-20℃…)描く
+  const lowestTick = Math.ceil(minTemp / 10) * 10;
+  const ticks = Array.from(
+    { length: (maxTemp - lowestTick) / 10 + 1 },
+    (_, i) => lowestTick + i * 10,
+  );
   // 目盛りの文字は、各日の左端に描く(タブで先の日に移っても読めるように)
   const tickLeft = 14; // 日の境目の縦線(左端から9px)より右
   const dayWidth = 24 * hourStepWidth;
