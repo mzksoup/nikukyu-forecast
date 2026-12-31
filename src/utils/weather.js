@@ -36,11 +36,11 @@ function normalizeNumber(value) {
 }
 
 function getPrecipitationLabel(mm) {
-  if (mm >= 20) return { label: "激しい雨", meteoconsName: "rain" };
-  if (mm >= 10) return { label: "強い雨", meteoconsName: "rain" };
-  if (mm >= 3) return { label: "雨", meteoconsName: "rain" };
-  if (mm >= 1) return { label: "小雨", meteoconsName: "partly-cloudy-day-rain" };
-  return { label: "霧雨", meteoconsName: "rain" };
+  if (mm >= 20) return "激しい雨";
+  if (mm >= 10) return "強い雨";
+  if (mm >= 3) return "雨";
+  if (mm >= 1) return "小雨";
+  return "霧雨";
 }
 
 function getWeatherLabelFromIcon(iconName) {
@@ -62,7 +62,7 @@ function toNightIcon(iconName) {
  * @param {number} mm - 時間降水量 (mm/h)
  * @param {number} [code] - WMO weathercode
  * @param {number} [hour=12] - 時刻(0-23)。夜間(18-6)は夜用ラベルに差し替え
- * @returns {{ label: string, meteoconsName: string|null }}
+ * @returns {{ label: string, meteoconsName: string }}
  */
 export function getWeatherLabel(mm, code, hour = 12) {
   const precipitation = normalizeNumber(mm);
@@ -70,22 +70,12 @@ export function getWeatherLabel(mm, code, hour = 12) {
 
   // 雪と雷は天気コードで決める(絵の名前は夜になると変わるので、判定に使わない)
   const wmo = normalizeNumber(code);
-  if (SNOW_CODES.includes(wmo) || STORM_CODES.includes(wmo)) {
-    return { label: getWeatherLabelFromIcon(iconName), meteoconsName: iconName };
-  }
-
-  if (precipitation != null && precipitation > 0) {
-    const precipitationLabel = getPrecipitationLabel(precipitation);
-    return {
-      label: precipitationLabel.label,
-      meteoconsName: precipitationLabel.meteoconsName,
-    };
-  }
-
-  return {
-    label: getWeatherLabelFromIcon(iconName),
-    meteoconsName: iconName || null,
-  };
+  const snowOrStorm = SNOW_CODES.includes(wmo) || STORM_CODES.includes(wmo);
+  const label =
+    !snowOrStorm && precipitation > 0
+      ? getPrecipitationLabel(precipitation)
+      : getWeatherLabelFromIcon(iconName);
+  return { label, meteoconsName: iconName };
 }
 
 /**
