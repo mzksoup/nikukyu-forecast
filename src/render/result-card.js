@@ -12,7 +12,7 @@ export function renderResultCard(resultCard, current, currentSurface, meta) {
   const isAttention = Boolean(meta.darkText);
   const textContrastClass = isAttention ? "text-slate-900" : "text-white";
   const subTextContrastClass = isAttention
-    ? "text-slate-750 font-semibold"
+    ? "font-semibold"
     : "text-white/90 font-medium";
   const iconBgContrastClass = isAttention
     ? "bg-black/10 text-slate-900"
