@@ -27,3 +27,9 @@ test("雷のコードがない激しい雨は、雷雨にしない(文字も絵�
   assert.equal(getWeatherLabel(25, 65, 12).label, "激しい雨");
   assert.equal(getWeatherIcon(65, 25, 12), "rain");
 });
+
+test("雨の時の絵は、getWeatherIcon の基準だけで決まる", () => {
+  for (const mm of [0.5, 1, 3, 10, 20]) {
+    assert.equal(getWeatherLabel(mm, 51, 12).meteoconsName, getWeatherIcon(51, mm, 12), `${mm}mm`);
+  }
+});
