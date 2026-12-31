@@ -70,6 +70,7 @@ function fakeElement() {
     addEventListener: (type, listener) => (listeners[type] = listener),
     press: (key) => listeners.keydown?.({ key, preventDefault() {} }),
     click: () => listeners.click?.(),
+    fire: (type, event) => listeners[type]?.(event),
     children: [],
     appendChild(child) {
       this.children.push(child);
@@ -364,4 +365,17 @@ test("取り直しに失敗した後は、開いたままでは繰り返さな�
   broken = false;
   await comeBack(0);
   assert.equal(forecastRequests().length, before + 2, "画面に戻った時はすぐ取り直す");
+});
+
+test("指の操作が打ち切られても、区切りの位置で止まる", async () => {
+  stale = false;
+  await reload();
+  const area = byId("graph-scroll-area");
+  const x = () => Number(area.style.transform.match(/-?[\d.]+/)[0]);
+
+  area.fire("touchstart", { touches: [{ clientX: 300 }] });
+  area.fire("touchmove", { touches: [{ clientX: 280 }] });
+  area.fire("touchcancel"); // 縦スクロールに切り替わった時などに、touchendの代わりに来る
+
+  assert.equal(Math.abs(x() % 70), 0, `半端な位置(${x()})で止まらない`);
 });

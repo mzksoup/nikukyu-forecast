@@ -188,6 +188,10 @@ function setupEventListeners() {
   scrollArea.addEventListener("touchend", () => {
     handleDragEnd();
   });
+  // 端末が操作を打ち切ると touchend が来ないので、同じように終わらせる
+  scrollArea.addEventListener("touchcancel", () => {
+    handleDragEnd();
+  });
 }
 
 // --- アコーディオン展開処理 ---
