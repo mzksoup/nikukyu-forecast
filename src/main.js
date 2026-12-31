@@ -419,10 +419,6 @@ function renderAllForecasts() {
 }
 
 function getMinScroll() {
-  if (!scrollArea) {
-    return -(maxScrollWidth - viewportWidth);
-  }
-
   return -(scrollArea.offsetWidth - viewportWidth);
 }
 
@@ -570,8 +566,8 @@ function renderTimeline() {
       ? (current.precipitation ?? 0)
       : (hourly.precipitation?.[idx] ?? 0);
     const weathercode = isNowCell
-      ? (current.weather_code ?? current.weathercode ?? null)
-      : (hourly.weather_code?.[idx] ?? hourly.weathercode?.[idx] ?? null);
+      ? (current.weather_code ?? null)
+      : (hourly.weather_code?.[idx] ?? null);
     const calculatedTs = calculateVerifiedSurfaceTemperature(
       temp,
       rad,
