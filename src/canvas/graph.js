@@ -8,6 +8,9 @@ import {
 
 const METEOCONS_CDN_BASE = "https://cdn.meteocons.com/3.0.0-next.10/svg/fill";
 const meteoconsIconCache = new Map();
+// 配信元が応答しないと onload も onerror も呼ばれず、グラフ全体が白紙のままになる
+// shortcut: これより遅れた絵は次の描き直しまで出ない。遅い回線で困るなら、届いた時に描き直す
+const ICON_TIMEOUT_MS = 3000;
 
 function loadMeteoconsIcon(iconName) {
   if (!iconName) return Promise.resolve(null);
@@ -18,10 +21,18 @@ function loadMeteoconsIcon(iconName) {
 
   const promise = new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => {
+    const giveUp = () => {
       meteoconsIconCache.delete(iconName);
       resolve(null);
+    };
+    const timer = setTimeout(giveUp, ICON_TIMEOUT_MS);
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      giveUp();
     };
     img.src = `${METEOCONS_CDN_BASE}/${iconName}.svg`;
   });
